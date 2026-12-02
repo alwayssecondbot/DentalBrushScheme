@@ -1,9 +1,8 @@
-name: pr-test.yml
+name: PR tests
+
 on:
   pull_request:
-    branches:
-      - main
-      - test
+    branches: [main, test]
 
 permissions:
   contents: read
@@ -14,12 +13,12 @@ jobs:
     runs-on: ubuntu-latest
 
     steps:
-      - uses: action/checkout@v6
+      - uses: actions/checkout@v6
 
       - uses: actions/setup-java@v5
-        wait:
+        with:
           distribution: temurin
-          java-version: 24
+          java-version: '24'
           cache: maven
           cache-dependency-path: DentalApp/pom.xml
 
