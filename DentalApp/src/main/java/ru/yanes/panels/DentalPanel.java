@@ -5,6 +5,7 @@ import org.slf4j.LoggerFactory;
 
 import ru.yanes.config.UITheme;
 import ru.yanes.controllers.DentalGeometry;
+import ru.yanes.controllers.SpaceHit;
 import ru.yanes.models.Brush;
 import ru.yanes.models.Mouth;
 import ru.yanes.models.Space;
@@ -24,6 +25,7 @@ import java.awt.print.PageFormat;
 import java.awt.print.Printable;
 import java.awt.print.PrinterException;
 import java.util.Objects;
+import java.util.Optional;
 import java.util.function.Function;
 
 
@@ -111,19 +113,21 @@ public class DentalPanel extends JPanel implements Printable {
 	}
 
 	/**
-	 * Handles a mouse click on the panel. First, it checks the upper jaw, then the lower.
+	 * Handles a click on either jaw. A tooth hit toggles that tooth's availability
+	 * and completes the click.
 	 * <p>
-	 * A click on a tooth toggles its availability. A click on a part of a space sets the selected brush
-	 * to this part, but only if a brush is selected and the space is available.
-	 * If a tooth or space is hit, the panel is redrawn.
+	 * If the click misses every tooth and a brush is selected, the panel checks the
+	 * interdental spaces. Clicking an available side assigns the selected brush,
+	 * or removes it if the same brush is already assigned there.
 	 *
-	 * @param mouseX is the x-coordinate of the click;
-	 * @param mouseY is the y-coordinate of the click.
+	 * @param mouseX horizontal click coordinate in this panel
+	 * @param mouseY vertical click coordinate in this panel
+	 * @throws IllegalStateException if the opposite side of the hit space already holds a brush
 	 */
 	private void handlePanelClick(int mouseX, int mouseY) {
 
-		int centerX = getWidth() / 2;
-		int centerY = getHeight() / 2;
+		int centerX = this.getWidth() / 2;
+		int centerY = this.getHeight() / 2;
 
 		Brush selectedBrush = brushSelection.getSelectedBrush();
 		log.debug("""
@@ -133,79 +137,42 @@ public class DentalPanel extends JPanel implements Printable {
                 		selectedBrush: '{}'
                 ].""", mouseX, mouseY, selectedBrush);
 
-		// Check Upper Jaw click targets
-		DentalGeometry.checkToothClick(mouseX, mouseY, centerX, centerY - JAW_VERTICAL_OFFSET, true)
-				.ifPresentOrElse(pos -> {
-					Tooth clickedTooth = mouth.getTooth(pos);
-					clickedTooth.setAvailable(!clickedTooth.isAvailable());
-					log.debug("""
+		// Check teeth click targets
+		DentalGeometry.checkAllTeethClick(mouseX, mouseY, centerX, centerY).ifPresentOrElse(pos -> {
+			Tooth clickedTooth = mouth.getTooth(pos);
+			clickedTooth.setAvailable(!clickedTooth.isAvailable());
+			log.debug("""
                             Clicked tooth: [
                             	FDI: '{}',
                             	available: '{}'
                             ].""", clickedTooth.getPosition(), clickedTooth.isAvailable());
-					this.repaint();
-				}, () -> log.trace("Click at x={}, y={} did not target any tooth on the upper jaw.", mouseX, mouseY));
+			this.repaint();
+		}, () -> {
+			log.trace("Click at x={}, y={} did not target any tooth.", mouseX, mouseY);
 
-		if (Objects.nonNull(selectedBrush)) {
-			// Check Upper Jaw click targets
-			DentalGeometry.checkSpaceClick(mouseX, mouseY, centerX, centerY - JAW_VERTICAL_OFFSET, true)
-					.ifPresentOrElse(hit -> {
-						Space space = mouth.getSpace(hit.position());
-						if (space.isAvailable()) {
-							if (hit.isInner()) {
-								space.setInnerBrush(selectedBrush);
-							} else {
-								space.setOuterBrush(selectedBrush);
+			if (Objects.nonNull(selectedBrush)) {
+				// Check spaces click targets
+				DentalGeometry.checkAllSpacesHit(mouseX, mouseY, centerX, centerY)
+						.ifPresentOrElse(hit -> {
+							Space space = mouth.getSpace(hit.position());
+							if (space.isAvailable()) {
+								if (hit.isInner()) {
+									space.setInnerBrush(selectedBrush);
+								} else {
+									space.setOuterBrush(selectedBrush);
+								}
 							}
-						}
-						log.debug("""
-                                Clicked space: [
-                                	position: '{}',
-                                	inner: '{}',
-                                	brush: '{}'
-                                ].""", space.getPosition(), hit.isInner(), hit.isInner() ? space.getInnerBrush() : space.getOuterBrush());
+							log.debug("""
+								Clicked space: [
+									position: '{}',
+									inner: '{}',
+									brush: '{}'
+								].""", space.getPosition(), hit.isInner(), hit.isInner() ? space.getInnerBrush() : space.getOuterBrush());
 
-						this.repaint();
-					}, () -> log.trace("Click at x={}, y={} did not target any space on the upper jaw.", mouseX, mouseY));
-		}
-
-
-		// Check Lower Jaw click targets
-		DentalGeometry.checkToothClick(mouseX, mouseY, centerX, centerY + JAW_VERTICAL_OFFSET, false)
-				.ifPresentOrElse(pos -> {
-					Tooth clickedTooth = mouth.getTooth(pos);
-					clickedTooth.setAvailable(!clickedTooth.isAvailable());
-					log.debug("""
-                            Clicked tooth: [
-                            	FDI: '{}',
-                            	available: '{}'
-                            ].""", clickedTooth.getPosition(), clickedTooth.isAvailable());
-					this.repaint();
-				}, () -> log.trace("Click at x={}, y={} did not target any tooth on the lower jaw.", mouseX, mouseY));
-
-
-		if (Objects.nonNull(selectedBrush)) {
-			// Check Lower Jaw click targets
-			DentalGeometry.checkSpaceClick(mouseX, mouseY, centerX, centerY + JAW_VERTICAL_OFFSET, false)
-					.ifPresentOrElse(hit -> {
-						Space space = mouth.getSpace(hit.position());
-						if (space.isAvailable()) {
-							if (hit.isInner()) {
-								space.setInnerBrush(selectedBrush);
-							} else {
-								space.setOuterBrush(selectedBrush);
-							}
-						}
-
-						log.debug("""
-                                Clicked space: [
-                                	position: '{}',
-                                	inner: '{}',
-                                	brush: '{}'
-                                ].""", space.getPosition(), hit.isInner(), hit.isInner() ? space.getInnerBrush() : space.getOuterBrush());
-						this.repaint();
-					}, () -> log.trace("Click at x={}, y={} did not target any space on the lower jaw.", mouseX, mouseY));
-		}
+							this.repaint();
+						}, () -> log.trace("Click at x={}, y={} did not target any space.", mouseX, mouseY));
+			}
+		});
 	}
 
 	/**
