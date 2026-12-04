@@ -19,6 +19,27 @@ import java.util.Optional;
  */
 public class DentalGeometry {
 
+
+	/**
+	 * Finds the first tooth hit by a click, searching the upper jaw before the lower jaw.
+	 * Each jaw's arc center is offset vertically from the panel center.
+	 *
+	 * @param mouseX horizontal click coordinate in the panel
+	 * @param mouseY vertical click coordinate in the panel
+	 * @param centerX horizontal coordinate of the panel center
+	 * @param centerY vertical coordinate of the panel center
+	 * @return the tooth index in {@link ru.yanes.models.Mouth} (0–15 on the upper jaw,
+	 *         16–31 on the lower jaw), or an empty optional if the click misses both jaws
+	 */
+	public static Optional<Integer> checkAllTeethClick(int mouseX, int mouseY, int centerX, int centerY) {
+		Optional<Integer> result = checkOneJawTeethClick(mouseX, mouseY, centerX, centerY - JAW_VERTICAL_OFFSET, true);
+		if (result.isPresent()) {
+			return result;
+		} else {
+			return checkOneJawTeethClick(mouseX, mouseY, centerX, centerY + JAW_VERTICAL_OFFSET, false);
+		}
+	}
+
 	/**
 	 * Checks whether the click hits one of the teeth on the specified jaw.
 	 * <p>
@@ -33,7 +54,7 @@ public class DentalGeometry {
 	 * @return {@code Optional.of(index)} with the tooth index in the {@link ru.yanes.models.Mouth} teeth array
 	 * (0–15 for the upper jaw, 16–31 for the lower jaw) if a tooth was hit, otherwise {@code Optional.empty()}.
 	 */
-	public static Optional<Integer> checkToothClick(int mouseX, int mouseY,
+	private static Optional<Integer> checkOneJawTeethClick(int mouseX, int mouseY,
 	                              int centerX, int centerY, boolean isUpperJaw) {
 		double startAngle = isUpperJaw ? UPPER_JAW_START_ANGLE : LOWER_JAW_START_ANGLE;
 		double endAngle = isUpperJaw ? UPPER_JAW_END_ANGLE : LOWER_JAW_END_ANGLE;
@@ -55,6 +76,26 @@ public class DentalGeometry {
 	}
 
 	/**
+	 * Locates the inner or outer part of an interdental space, searching the upper jaw first.
+	 * The result depends only on geometry, regardless of brush selection or space availability.
+	 *
+	 * @param mouseX horizontal click coordinate in the panel
+	 * @param mouseY vertical click coordinate in the panel
+	 * @param centerX horizontal coordinate of the panel center
+	 * @param centerY vertical coordinate of the panel center
+	 * @return the space index (0–14 on the upper jaw, 15–29 on the lower jaw) and the side hit,
+	 *         or an empty optional if the click misses every space
+	 */
+	public static Optional<SpaceHit> checkAllSpacesHit(int mouseX, int mouseY, int centerX, int centerY) {
+		Optional<SpaceHit> result = checkOneJawSpacesClick(mouseX, mouseY, centerX, centerY - JAW_VERTICAL_OFFSET, true);
+		if (result.isPresent()) {
+			return result;
+		} else {
+			return checkOneJawSpacesClick(mouseX, mouseY, centerX, centerY + JAW_VERTICAL_OFFSET, false);
+		}
+	}
+
+	/**
 	 * Checks whether the click hits the inner or outer part of one of the spaces on the specified jaw.
 	 * <p>
 	 * Each space lies between two adjacent teeth and consists of two triangles: outer (further from the
@@ -72,7 +113,7 @@ public class DentalGeometry {
 	 * @return {@code Optional.of(}{@link SpaceHit}{@code )} with the space index (0–14 for the upper jaw,
 	 * 15–29 for the lower jaw) and the clicked part if a space was hit, otherwise {@code Optional.empty()}.
 	 */
-	public static Optional<SpaceHit> checkSpaceClick(int mouseX, int mouseY, int centerX, int centerY, boolean isUpperJaw) {
+	private static Optional<SpaceHit> checkOneJawSpacesClick(int mouseX, int mouseY, int centerX, int centerY, boolean isUpperJaw) {
 		double startAngle = isUpperJaw ? UPPER_JAW_START_ANGLE : LOWER_JAW_START_ANGLE;
 		double endAngle = isUpperJaw ? UPPER_JAW_END_ANGLE : LOWER_JAW_END_ANGLE;
 		int startPosition = isUpperJaw ? 0 : 16;
