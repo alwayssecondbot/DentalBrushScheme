@@ -30,15 +30,9 @@ import java.util.function.Function;
 
 
 /**
- * The main panel displays the upper and lower jaws with teeth and spaces,
- * as well as a comment field. Implements the {@link Printable} interface for printing.
- * Handles clicks on teeth (toggle accessibility) and spaces
- * (set the selected toothbrush).
- * <p>
- * The panel does not own its state: the {@link Mouth} model and the {@link BrushSelection} are passed
- * to the constructor. The panel subscribes to {@link BrushSelection} and repaints itself on every change,
- * because the spaces are shown only while a brush is selected or already placed in them.
- * Hit-testing of clicks is delegated to {@link DentalGeometry}.
+ * Displays and edits the {@link Mouth} and prints the scheme with its comment field on one page.
+ * Clicking a tooth toggles its availability. Selecting a brush reveals the space markers
+ * and lets the user assign that brush to a side. Occupied spaces remain visible after deselection.
  */
 public class DentalPanel extends JPanel implements Printable {
 	/**
@@ -68,6 +62,7 @@ public class DentalPanel extends JPanel implements Printable {
 	 *
 	 * @param brushSelection shared state of the selected brush;
 	 * @param mouth mouth model with teeth and spaces to display and change;
+	 * @param theme colors and font families used to render the panel.
 	 */
 	public DentalPanel(BrushSelection brushSelection, Mouth mouth, UITheme theme) {
 		this.mouth = mouth;
@@ -330,8 +325,7 @@ public class DentalPanel extends JPanel implements Printable {
 
 	/**
 	 * Draws a gap between two teeth. The gap can consist of two triangles:
-	 * outer and inner. If one of the parts is already occupied by a toothbrush,
-	 * the corresponding triangle is not drawn. The color of the triangle depends on the installed toothbrush
+	 * outer and inner. When a side holds a brush, only that side is drawn. The color of the triangle depends on the installed toothbrush
 	 * or the availability of the gap.
 	 *
 	 * @param g2d   2D graphics context;

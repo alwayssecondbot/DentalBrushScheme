@@ -12,10 +12,9 @@ import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
- * Unit tests for {@link Tooth}.
- * <p>
- * Placed in the same package ({@code ru.yanes.models}) because the
- * {@link Tooth} constructor is package-private.
+ * Checks initial wisdom tooth availability, changes in availability and value equality.
+ *
+ * @see Tooth
  */
 class ToothTests {
 

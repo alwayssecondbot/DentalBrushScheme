@@ -18,17 +18,9 @@ import static org.junit.jupiter.api.Assertions.*;
 import static ru.yanes.config.DentalGeometryConstants.*;
 
 /**
- * Unit tests for {@link DentalGeometry}.
- * <p>
- * The methods under test are pure geometry functions: given a click point and a panel
- * center, they decide whether the click hit a tooth, a space (inner/outer) or a
- * brush swatch. To click exactly on target, these tests recompute the same pixel
- * positions the production code computes (same formulas from
- * {@code DentalGeometryConstants}), then verify hit/miss behavior and the returned
- * indices/records, rather than guessing coordinates.
- * <p>
- * Note: because the helpers repeat the production formulas, these tests protect against
- * accidental changes of the hit-testing logic, but do not prove that the formulas themselves are correct.
+ * Checks tooth, space and palette hit boundaries and the placement of brush swatches.
+ *
+ * @see DentalGeometry
  */
 class DentalGeometryTests {
 

@@ -4,17 +4,10 @@ import lombok.Getter;
 import java.util.Arrays;
 
 /**
- * A class representing a model of the oral cavity: contains all the teeth and the spaces between them.
- * <p>
- * The teeth are stored in the {@link #teeth} array in the order of drawing on the dental schema:
- * indices 0–15 are the upper jaw (FDI 28–21, then 11–18), indices 16–31 are the lower jaw (FDI 48–41, then 31–38).
- * The spaces are stored in the {@link #spaces} array; each space connects two adjacent teeth.
- * <p>
- * The numbering of the spaces has a peculiarity: there is no space between the last tooth of the upper jaw (18) and the first
- * tooth of the lower jaw (48), so the space indices are offset for the lower jaw. The {@code spaces} array has a length of {@code teeth.length - 2} (30),
- * since there are 32 teeth in total, and there is one less space for each jaw (16 teeth → 15 spaces).
- * <p>
- * Lombok's {@code @Getter} annotation automatically generates getters for the {@link #teeth} and {@link #spaces} fields.
+ * Stores 16 teeth and 15 intervening spaces per jaw in drawing order, upper jaw first.
+ * Tooth indices 0 through 15 correspond to FDI 28 through 21 followed by 11 through 18.
+ * Indices 16 through 31 correspond to 48 through 41 followed by 31 through 38.
+ * Space index 15 connects the first two lower teeth.
  */
 @Getter
 public class Mouth {
@@ -89,8 +82,7 @@ public class Mouth {
 	}
 
 	/**
-	 * Resets the entire model: makes all teeth accessible,
-	 * and cleans the installed brushes (inner and outer) in all spaces.
+	 * Makes every tooth available, including wisdom teeth, and removes all assigned brushes.
 	 */
 	public void resetAll() {
 		Arrays.stream(this.teeth).forEach((tooth) -> tooth.setAvailable(true));

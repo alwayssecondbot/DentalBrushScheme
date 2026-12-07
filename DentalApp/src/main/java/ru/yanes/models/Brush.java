@@ -5,13 +5,8 @@ import lombok.Getter;
 import java.awt.Color;
 
 /**
- * Enumeration of toothbrush types used to fill gaps.
- * <p>
- * Each toothbrush is characterized by its diameter (in millimeters) and color, which is
- * used for display in the diagram. The diameter determines the brush size
- * (from the smallest XXS to the largest XXL).
- * <p>
- * Lombok's {@code @Getter} annotation generates getters for the {@code diameter} and {@code color} fields.
+ * Interdental brush sizes in ascending diameter order. Each size supplies a diameter in
+ * millimeters and a color shared by its palette swatch and its mark on the dental scheme.
  */
 @Getter
 public enum Brush {

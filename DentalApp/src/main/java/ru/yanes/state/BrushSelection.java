@@ -11,19 +11,9 @@ import java.util.Objects;
 import java.util.function.Consumer;
 
 /**
- * A state holder for the currently selected brush that notifies subscribers about every change.
- * <p>
- * The class implements the Observer pattern with a push model: when the selection changes,
- * each registered listener receives the new value as an argument. Listeners that do not need the value
- * (for example, panels that just repaint themselves) may ignore it and read the state
- * with {@code getSelectedBrush()} instead.
- * <p>
- * The selection can be changed only through {@link #toggleSelection(Brush)}, so a change
- * can never bypass the notification of listeners. If no brush is selected, the value is {@code null}.
- * <p>
- * The class is not thread-safe and is intended to be used from the Swing event dispatch thread (EDT) only.
- * <p>
- * Lombok's {@code @Getter} annotation generates the getter for the {@link #selectedBrush} field.
+ * Shares the active brush between the palette and the dental scheme on the Swing event
+ * dispatch thread. Selecting the active brush clears it. Registered listeners receive
+ * the updated brush, or {@code null} when cleared, in registration order.
  */
 public class BrushSelection {
 	/**

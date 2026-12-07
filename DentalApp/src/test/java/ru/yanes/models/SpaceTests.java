@@ -12,10 +12,9 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
- * Unit tests for {@link Space}.
- * <p>
- * Placed in the same package ({@code ru.yanes.models}) because {@link Tooth}'s
- * constructor is package-private and is used here to build test fixtures.
+ * Checks availability from neighboring teeth, mutually exclusive brush placement and clearing.
+ *
+ * @see Space
  */
 class SpaceTests {
 

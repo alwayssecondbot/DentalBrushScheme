@@ -6,14 +6,8 @@ import javax.swing.text.PlainDocument;
 import java.awt.*;
 
 /**
- * A standalone side panel with a comment text area.
- * <p>
- * <b>Currently not used:</b> the comment field is embedded in the {@link DentalPanel} instead
- * (see {@link ru.yanes.panels.CommentTextArea}). The panel is kept for a possible return to the side layout;
- * its creation in {@link ru.yanes.DentalScheme} is commented out.
- * <p>
- * The panel contains its own inner copy of the comment area ({@link CommentTextArea})
- * that draws lines up to the bottom of the area instead of a fixed number of rows.
+ * Standalone side panel containing a labeled, ruled comment field. The main window
+ * uses the separate {@link ru.yanes.panels.CommentTextArea} inside {@link DentalPanel}.
  */
 class CommentPanel extends JPanel {
 	/** Background color of the panel and the comment area. */
@@ -22,7 +16,7 @@ class CommentPanel extends JPanel {
 	private final String comment = "Поле для комментария";
 	/** Maximum number of rows in the comment text area. */
 	private final int commentAreaRowLimit = 40;
-	/** Maximum number of columns in the comment text area. */
+	/** Preferred column count used to calculate the total character limit. */
 	private final int commentAreaColumnLimit = 25;
 
 	/**
@@ -83,7 +77,7 @@ class CommentPanel extends JPanel {
 		 * Creates a comment text area with the specified parameters.
 		 *
 		 * @param rows number of rows (limit);
-		 * @param columns number of columns (character limit per line);
+		 * @param columns preferred column count used with rows to calculate the total character limit;
 		 * @param font text font;
 		 * @param background area background color.
 		 */

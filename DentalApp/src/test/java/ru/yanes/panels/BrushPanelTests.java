@@ -21,22 +21,9 @@ import static org.junit.jupiter.api.Assertions.*;
 import static ru.yanes.config.DentalGeometryConstants.*;
 
 /**
- * Tests for {@link BrushPanel}: selecting and deselecting brushes by mouse clicks, and rendering of the panel.
- * <p>
- * The panel is created without a window, so the tests run in headless mode. Because of that,
- * the panel gets its real size explicitly with {@link BrushPanel#setSize(int, int)}: the preferred size
- * is only a hint for a layout manager, and without a window the actual size would stay 0×0.
- * <p>
- * Clicks are simulated with {@link MouseEvent#MOUSE_PRESSED} events sent through
- * {@link BrushPanel#dispatchEvent(java.awt.AWTEvent)}, so the real mouse listener of the panel is tested.
- * Click coordinates are taken from {@link DentalGeometry#getBrushCircleCenter(int, int, Brush)}.
- * The result is checked through the shared {@link BrushSelection}.
- * <p>
- * Rendering is checked by painting the panel into a {@link BufferedImage} and reading colors of single pixels.
- * The points are chosen far from the edges of the shapes, because antialiasing mixes colors on the edges.
- * Expected colors are taken from the theme of the panel, not hardcoded. The tests with {@link #CONTRAST_THEME}
- * prove that the panel really uses the colors of its theme: with {@link UITheme#DEFAULT} a hardcoded color
- * equal to the default one could not be distinguished from a color taken from the theme.
+ * Exercises palette mouse events and verifies rendered selection and theme colors.
+ *
+ * @see BrushPanel
  */
 class BrushPanelTests {
 	/** Shared selection state passed to the panel; the panel subscribes to it on creation. Created before each test. */

@@ -5,15 +5,8 @@ import java.awt.*;
 import static ru.yanes.config.DentalGeometryConstants.SPACE_OUTLINE_THICKNESS;
 
 /**
- * Stores layout and drawing constants of the user interface that are not part of the dental geometry:
- * sizes of the window and panels, limits of the comment field and line styles (strokes) of the spaces.
- * <p>
- * Geometry of the scheme (positions and sizes of teeth, spaces and brushes) is stored in
- * {@link DentalGeometryConstants}; colors and fonts are stored in {@link UITheme}.
- * All sizes are in pixels.
- * <p>
- * All constants are immutable: sizes are stored as pairs of primitive values instead of arrays,
- * and strokes are {@link BasicStroke} objects, which can't be changed after creation.
+ * Defines window and panel dimensions in pixels, comment field limits and the strokes
+ * used to outline empty and filled interdental spaces.
  */
 public final class UIConstants {
 	/** Minimal width of the app window. */
@@ -55,7 +48,7 @@ public final class UIConstants {
 	/** Maximum number of rows in the comment text area of the {@link ru.yanes.panels.DentalPanel}. */
 	public static final int COMMENT_AREA_ROW_LIMIT = 20;
 	/**
-	 * Maximum number of columns (characters per row) in the comment text area of the {@link ru.yanes.panels.DentalPanel}.
+	 * Preferred number of text columns in the comment text area of the {@link ru.yanes.panels.DentalPanel}.
 	 * The total character limit is {@code COMMENT_AREA_ROW_LIMIT * COMMENT_AREA_COLUMN_LIMIT}.
 	 */
 	public static final int COMMENT_AREA_COLUMN_LIMIT = 25;

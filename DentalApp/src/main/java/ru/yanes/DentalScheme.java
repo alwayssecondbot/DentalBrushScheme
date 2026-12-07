@@ -19,23 +19,11 @@ import static ru.yanes.config.UIConstants.WINDOW_MIN_WIDTH;
 
 
 /**
- * The main class of the application, representing the main window of the dental scheme.
- * <p>
- * The window contains three main panels:
- * <ol>
- *     <li>{@link DentalPanel} — displays jaws, teeth, spaces and a comment field;</li>
- *     <li>{@link BrushPanel} — displays the available brush types and allows you to select one of them;</li>
- *     <li>{@link ToolPanel} — contains tool buttons (eg print button).</li>
- * </ol>
- * The app uses the {@link Mouth} model to store the state of teeth and spaces, and the {@link BrushSelection}
- * to store the currently selected brush.
- * <p>
- * The class is the composition root of the application: it creates the shared state objects
- * ({@link Mouth}, {@link BrushSelection}) and passes them to the panels, so the panels do not depend
- * on the main window and on each other.
+ * Creates the main window with a {@link BrushPanel} for selection, a {@link DentalPanel} for editing
+ * and a {@link ToolPanel} that prints the dental panel. The window creates the shared
+ * {@link BrushSelection} and {@link Mouth} and supplies the default theme to all three panels.
  *
  * @author Skorokhodov Ilia
- * @version 0.1b
  * @since 2026-08
  */
 public class DentalScheme extends JFrame {

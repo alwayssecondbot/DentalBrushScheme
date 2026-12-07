@@ -15,12 +15,9 @@ import java.util.List;
 import static org.junit.jupiter.api.Assertions.*;
 
 /**
- * Unit tests for {@link BrushSelection}.
- * <p>
- * The tests are split into two groups: the toggle behaviour of the selected brush
- * and the notification of listeners. Listeners are checked with a "recording" subscriber
- * ({@code received::add}) that stores every received value in a list, so the tests can verify
- * how many notifications were sent, with which values and in which order.
+ * Checks selection toggling, null handling and the values delivered to listeners.
+ *
+ * @see BrushSelection
  */
 class BrushSelectionTests {
 

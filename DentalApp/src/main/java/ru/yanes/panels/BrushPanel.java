@@ -22,12 +22,8 @@ import static ru.yanes.config.DentalGeometryConstants.*;
 
 
 /**
- * A panel for displaying and selecting toothbrush types.
- * Brushes are drawn vertically as colored circles with their diameters indicated.
- * Clicking on a brush selects or deselects it.
- * <p>
- * The selection is stored in a shared {@link BrushSelection}. The panel subscribes to it
- * and repaints itself on every change, so it does not need to know about other panels.
+ * Displays a vertical palette of brush sizes. Pressing a swatch toggles the shared
+ * {@link BrushSelection}. The panel repaints the selection ring when that state changes.
  */
 public class BrushPanel extends JPanel {
 	/**
@@ -46,6 +42,7 @@ public class BrushPanel extends JPanel {
 	 * and {@link ru.yanes.config.UIConstants#BRUSH_PANEL_PREFERRED_HEIGHT}.
 	 *
 	 * @param brushSelection shared state of the selected brush;
+	 * @param theme colors and font families used to render the panel.
 	 */
 	public BrushPanel(BrushSelection brushSelection, UITheme theme) {
 		this.brushSelection = brushSelection;

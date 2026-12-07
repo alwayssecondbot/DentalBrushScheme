@@ -3,16 +3,9 @@ package ru.yanes.config;
 import java.util.Arrays;
 
 /**
- * Stores all visual and geometric metrics for rendering the jaw and teeth.
- * <p>
- * The constants are shared by the rendering code ({@link ru.yanes.panels.DentalPanel},
- * {@link ru.yanes.panels.BrushPanel}) and the hit-testing code ({@link ru.yanes.controllers.DentalGeometry}),
- * so a click is always checked against the same positions where the shapes are drawn.
- * Line thicknesses of the shapes are stored here as well, next to the sizes of the shapes they outline.
- * All sizes are in pixels, all angles are in radians.
- * <p>
- * Colors and fonts are not stored here: see {@link UITheme}. Sizes of the window and panels
- * and other layout values are stored in {@link UIConstants}.
+ * Defines jaw arcs, tooth and space dimensions, hit radii and brush swatch dimensions.
+ * Rendering and hit testing use pixel coordinates and angles in radians. The triangle accessors
+ * return copies so callers can transform vertices without changing subsequent drawings.
  */
 public final class DentalGeometryConstants {
 	/**

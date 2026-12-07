@@ -7,15 +7,9 @@ import static ru.yanes.config.DentalGeometryConstants.*;
 import java.util.Optional;
 
 /**
- * A utility class with pure geometric functions for hit-testing clicks on the dental scheme.
- * <p>
- * The methods decide whether a click point hits a tooth, a part of a space (inner or outer) or a brush swatch.
- * They do not depend on Swing and do not change any state, so they can be tested without a graphical environment.
- * All sizes and angles are taken from {@link ru.yanes.config.DentalGeometryConstants}.
- * <p>
- * The returned positions are <b>indices</b> in the {@link ru.yanes.models.Mouth} arrays
- * ({@link ru.yanes.models.Mouth#getTooth(int)}, {@link ru.yanes.models.Mouth#getSpace(int)}),
- * not FDI numbers of teeth.
+ * Computes tooth and interdental space hits in dental panel coordinates and brush swatch
+ * centers and hits in brush panel coordinates. Tooth and space results use the zero-based
+ * indices accepted by {@link ru.yanes.models.Mouth#getTooth(int)} and {@link ru.yanes.models.Mouth#getSpace(int)}.
  */
 public class DentalGeometry {
 

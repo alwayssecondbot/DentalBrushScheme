@@ -5,18 +5,9 @@ import javax.swing.text.BadLocationException;
 import javax.swing.text.DocumentFilter;
 
 /**
- * A document filter that limits the input text by character and line count.
- * <p>
- * Used for text areas where limits must be adhered to, such as a
- * comment field with a fixed number of lines and characters. If inserting or replacing
- * text would cause either limit to be exceeded, the operation is rejected.
- * <p>
- * Only explicit line breaks ({@code '\n'}) are counted as lines; lines produced by automatic
- * word wrapping in a {@link javax.swing.JTextArea} are not taken into account.
- * <p>
- * The class extends {@link DocumentFilter} and overrides its methods
- * {@link #insertString(FilterBypass, int, String, AttributeSet)} and
- * {@link #replace(FilterBypass, int, int, String, AttributeSet)}.
+ * Accepts an insertion or replacement only when the resulting document fits both the
+ * total character budget and the line limit. Each newline starts another line.
+ * Visual wrapping in the text component does not consume an additional line.
  */
 public class TextLimitDocumentFilter extends DocumentFilter {
 	/** Maximum number of rows allowed in a document. */

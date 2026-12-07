@@ -12,16 +12,9 @@ import static ru.yanes.config.DentalGeometryConstants.INNER_SPACE_CENTER_Y;
 import static ru.yanes.config.DentalGeometryConstants.OUTER_SPACE_CENTER_Y;
 
 /**
- * Unit tests for {@link DentalGeometryConstants}.
- * <p>
- * Plain numeric constants are not tested: a test like "the value is 45" only repeats the constant.
- * Instead, the tests check the parts that contain logic or relations between constants:
- * <ul>
- *     <li>the methods returning the space triangle vertices return defensive copies,
- *     so changing a returned array does not change the shared data;</li>
- *     <li>the outer triangle points away from the center of the jaw and the inner one points towards it;</li>
- *     <li>the centers of the triangles used for hit-testing match the average of their vertices.</li>
- * </ul>
+ * Checks triangle orientation, centroid offsets and defensive copies of vertex arrays.
+ *
+ * @see DentalGeometryConstants
  */
 class DentalGeometryConstantsTests {
 

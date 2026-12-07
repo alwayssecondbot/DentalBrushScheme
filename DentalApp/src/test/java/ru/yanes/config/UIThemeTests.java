@@ -22,13 +22,9 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
- * Unit tests for {@link UITheme}.
- * <p>
- * The tests check that the default theme is complete, that the compact constructor rejects
- * {@code null} components, and that the derived colors are calculated from the base ones.
- * <p>
- * Themes with changed components are created with {@code UITheme.DEFAULT.toBuilder()}:
- * a copy of the default theme where only the components under test are replaced.
+ * Checks default components, rejection of null values and colors derived from the theme.
+ *
+ * @see UITheme
  */
 class UIThemeTests {
 
