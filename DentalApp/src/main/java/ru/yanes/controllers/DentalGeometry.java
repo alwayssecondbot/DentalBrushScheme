@@ -155,10 +155,10 @@ public class DentalGeometry {
 
 		for (Brush brush : Brush.values()) {
 
-			BrushCenter brushCenter = getBrushCircleCenter(width, height, brush);
+			EntityCenter entityCenter = getBrushCircleCenter(width, height, brush);
 
 			//If x,y of mouse in brush
-			if (getDistance(brushCenter.x(), brushCenter.y(), mouseX, mouseY) <= (double) BRUSH_DIAMETER / 2) {
+			if (getDistance(entityCenter.x(), entityCenter.y(), mouseX, mouseY) <= (double) BRUSH_DIAMETER / 2) {
 				return Optional.of(brush);
 			}
 
@@ -184,13 +184,35 @@ public class DentalGeometry {
 	 * @param width width of the brush panel;
 	 * @param height height of the brush panel;
 	 * @param brush the brush whose circle center is calculated; must not be {@code null}.
-	 * @return the {@link BrushCenter} with the coordinates of the circle center inside the panel.
+	 * @return the {@link EntityCenter} with the coordinates of the circle center inside the panel.
 	 * @throws NullPointerException if {@code brush} is {@code null}.
 	 */
-	public static BrushCenter getBrushCircleCenter(int width, int height, Brush brush) {
+	public static EntityCenter getBrushCircleCenter(int width, int height, Brush brush) {
 		int x = width / 2;
 		int y = height / (Brush.values().length + 1) * (brush.ordinal() + 1);
-		return new BrushCenter(x, y);
+		return new EntityCenter(x, y);
+	}
+
+	public static Optional<EntityCenter> getToothRectangleCenter(int width, int height, int toothIndex) {
+		double currentAngle;
+		int centerX = width / 2;
+		int centerY;
+
+		if (toothIndex >= 0 && toothIndex <= 15) {
+			double angleStep = (UPPER_JAW_END_ANGLE - UPPER_JAW_START_ANGLE) / 15;
+			currentAngle = UPPER_JAW_START_ANGLE + angleStep * (double) toothIndex;
+			centerY = height / 2 - JAW_VERTICAL_OFFSET;
+		} else if (toothIndex >= 16 && toothIndex <= 31) {
+			double angleStep = (LOWER_JAW_END_ANGLE - LOWER_JAW_START_ANGLE) / 15;
+			currentAngle = LOWER_JAW_START_ANGLE +  angleStep * (double) (toothIndex % 16);
+			centerY = height / 2 + JAW_VERTICAL_OFFSET;
+		} else {
+			return Optional.empty();
+		}
+
+		int x = (int) ((double) centerX + JAW_RADIUS_X * Math.cos(currentAngle));
+		int y = (int) ((double) centerY + JAW_RADIUS_Y * Math.sin(currentAngle));
+		return Optional.of(new EntityCenter(x, y, currentAngle));
 	}
 
 	/**

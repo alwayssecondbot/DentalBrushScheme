@@ -3,7 +3,7 @@ package ru.yanes.panels;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import ru.yanes.config.UITheme;
-import ru.yanes.controllers.BrushCenter;
+import ru.yanes.controllers.EntityCenter;
 import ru.yanes.controllers.DentalGeometry;
 
 import ru.yanes.models.Brush;
@@ -108,13 +108,13 @@ public class BrushPanel extends JPanel {
 		g2d.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
 
 		for (Brush brush : Brush.values()) {
-			BrushCenter brushCenter = DentalGeometry.getBrushCircleCenter(this.getWidth(), this.getHeight(), brush);
+			EntityCenter entityCenter = DentalGeometry.getBrushCircleCenter(this.getWidth(), this.getHeight(), brush);
 
 			// Save the original transform state
 			AffineTransform originalTransform = g2d.getTransform();
 
 			// Translate the origin to our calculated x, y coordinates
-			g2d.translate(brushCenter.x(), brushCenter.y());
+			g2d.translate(entityCenter.x(), entityCenter.y());
 
 			if (Objects.equals(brush, brushSelection.getSelectedBrush())) {
 				g2d.setColor(theme.selectionShadowColor());

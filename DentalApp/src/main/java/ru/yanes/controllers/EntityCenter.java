@@ -7,5 +7,8 @@ package ru.yanes.controllers;
  * @param x x-coordinate of the circle center;
  * @param y y-coordinate of the circle center.
  */
-public record BrushCenter(int x, int y) {
+public record EntityCenter(int x, int y, double currentAngle) {
+	EntityCenter(int x, int y) {
+		this(x, y, 0);
+	}
 }

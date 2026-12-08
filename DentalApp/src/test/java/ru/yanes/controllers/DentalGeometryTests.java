@@ -6,6 +6,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.EnumSource;
+import org.junit.jupiter.params.provider.ValueSource;
 import ru.yanes.models.Brush;
 
 import java.util.Arrays;
@@ -261,17 +262,17 @@ class DentalGeometryTests {
 		@DisplayName("A click exactly BRUSH_DIAMETER/2 away from a swatch center still counts as a hit")
 		void boundaryDistanceIsAHit() {
 			Brush brush = Brush.L;
-			BrushCenter brushCenter = DentalGeometry.getBrushCircleCenter(WIDTH, HEIGHT, brush);
+			EntityCenter entityCenter = DentalGeometry.getBrushCircleCenter(WIDTH, HEIGHT, brush);
 			assertEquals(Optional.of(brush),
-					DentalGeometry.checkBrushClick(brushCenter.x(), brushCenter.y() + BRUSH_DIAMETER / 2, WIDTH, HEIGHT));
+					DentalGeometry.checkBrushClick(entityCenter.x(), entityCenter.y() + BRUSH_DIAMETER / 2, WIDTH, HEIGHT));
 		}
 
 		@Test
 		@DisplayName("A click just past BRUSH_DIAMETER/2 is a miss")
 		void justPastBoundaryIsAMiss() {
-			BrushCenter brushCenter = DentalGeometry.getBrushCircleCenter(WIDTH, HEIGHT, Brush.L);
+			EntityCenter entityCenter = DentalGeometry.getBrushCircleCenter(WIDTH, HEIGHT, Brush.L);
 			assertEquals(Optional.empty(),
-					DentalGeometry.checkBrushClick(brushCenter.x(), brushCenter.y() + BRUSH_DIAMETER / 2 + 1, WIDTH, HEIGHT));
+					DentalGeometry.checkBrushClick(entityCenter.x(), entityCenter.y() + BRUSH_DIAMETER / 2 + 1, WIDTH, HEIGHT));
 		}
 
 		@Test
@@ -283,18 +284,66 @@ class DentalGeometryTests {
 	}
 
 	@Nested
+	@DisplayName("getToothRectangleCenter()")
+	class GetToothRectangleCenter {
+
+		@ParameterizedTest(name = "Tooth {0} on a {1} x {2} panel")
+		@CsvSource({
+				" 0, 1200, 1000, 254, 392, 1.05",
+				" 7, 1200, 1000, 567,  31, 1.47",
+				"15, 1200, 1000, 945, 392, 1.95",
+				"16, 1200, 1000, 254, 607, 0.95",
+				"24, 1200, 1000, 632, 968, 0.47",
+				"31, 1200, 1000, 945, 607, 0.05",
+				" 7, 1400, 1100, 667,  81, 1.47"
+		})
+		void matchesDrawnTooth(int index, int width, int height, int x, int y, double angleInPi) {
+			EntityCenter center = DentalGeometry.getToothRectangleCenter(width, height, index).orElseThrow();
+			assertAll(
+					() -> assertEquals(x, center.x()),
+					() -> assertEquals(y, center.y()),
+					() -> assertEquals(angleInPi * Math.PI, center.currentAngle(), 1e-12)
+			);
+		}
+
+		@ParameterizedTest
+		@ValueSource(ints = {-1, 32})
+		void indexOutsideBothJawsReturnsEmpty(int index) {
+			assertTrue(DentalGeometry.getToothRectangleCenter(WIDTH, HEIGHT, index).isEmpty());
+		}
+	}
+
+	@Nested
 	@DisplayName("getBrushCircleCenter()")
 	class GetBrushCircleCenter {
+
+		@ParameterizedTest(name = "{0} x {1}, {2} has center ({3}, {4})")
+		@CsvSource({
+				"301, 407, M,   150, 200",
+				"300,   7, XXL, 150,   0",
+				"300,   8, XXL, 150,   7",
+				"  0,   0, XXS,   0,   0"
+		})
+		void usesWholePixelSpacing(int width, int height, Brush brush, int expectedX, int expectedY) {
+			assertEquals(new EntityCenter(expectedX, expectedY),
+					DentalGeometry.getBrushCircleCenter(width, height, brush));
+		}
+
+		@Test
+		void rejectsNullBrush() {
+			assertThrows(NullPointerException.class,
+					() -> DentalGeometry.getBrushCircleCenter(WIDTH, HEIGHT, null));
+		}
 
 		@Test
 		@DisplayName("Anchor points of first and last circles")
 		void firstAndLastCircles() {
-			BrushCenter firstCircleExpected = new BrushCenter(200, 100);
-			BrushCenter firstCircleActual = DentalGeometry.getBrushCircleCenter(WIDTH, HEIGHT, Brush.values()[0]);
+			EntityCenter firstCircleExpected = new EntityCenter(200, 100);
+			EntityCenter firstCircleActual = DentalGeometry.getBrushCircleCenter(WIDTH, HEIGHT, Brush.values()[0]);
 
 			Brush lastBrush = Brush.values()[Brush.values().length - 1];
-			BrushCenter lastCircleExpected = new BrushCenter(200, 700);
-			BrushCenter lastCircleActual = DentalGeometry.getBrushCircleCenter(WIDTH, HEIGHT, lastBrush);
+			EntityCenter lastCircleExpected = new EntityCenter(200, 700);
+			EntityCenter lastCircleActual = DentalGeometry.getBrushCircleCenter(WIDTH, HEIGHT, lastBrush);
 
 			assertAll(
 					() -> assertEquals(firstCircleExpected, firstCircleActual),
@@ -352,7 +401,7 @@ class DentalGeometryTests {
 		@ParameterizedTest(name = "Brush {0} returns when it's clicked")
 		@EnumSource(Brush.class)
 		void brushReturnsWhenItIsClicked(Brush brush) {
-			BrushCenter brushExpected = DentalGeometry.getBrushCircleCenter(WIDTH, HEIGHT, brush);
+			EntityCenter brushExpected = DentalGeometry.getBrushCircleCenter(WIDTH, HEIGHT, brush);
 			assertEquals(Optional.of(brush), DentalGeometry.checkBrushClick(brushExpected.x(), brushExpected.y(), WIDTH, HEIGHT));
 		}
 	}
