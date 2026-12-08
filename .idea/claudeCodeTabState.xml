@@ -8,6 +8,8 @@
             <TabSessionState>
               <option name="projectPath" value="D:\JetBrains\IdeaProjects\DentalBrushScheme" />
               <option name="provider" value="codex" />
+              <option name="sessionId" value="01a251b3-f157-7642-a3dd-299842e4ee9a" />
+              <option name="cwd" value="D:\JetBrains\IdeaProjects\DentalBrushScheme" />
               <option name="model" value="gpt-6.2-astra" />
               <option name="permissionMode" value="default" />
               <option name="reasoningEffort" value="medium" />
@@ -35,6 +37,5 @@
       </map>
     </option>
     <option name="tabCount" value="2" />
-    <option name="selectedTabIndex" value="1" />
   </component>
 </project>
