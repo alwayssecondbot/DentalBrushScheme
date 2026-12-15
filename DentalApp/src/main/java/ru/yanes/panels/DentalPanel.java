@@ -121,11 +121,8 @@ public class DentalPanel extends JPanel implements Printable {
 	 * @throws IllegalStateException if the opposite side of the hit space already holds a brush
 	 */
 	private void handlePanelClick(int mouseX, int mouseY) {
-
-		int centerX = this.getWidth() / 2;
-		int centerY = this.getHeight() / 2;
-
 		Brush selectedBrush = brushSelection.getSelectedBrush();
+
 		log.debug("""
                 	HandlePanelClick: [
                 		x: '{}',
@@ -134,7 +131,7 @@ public class DentalPanel extends JPanel implements Printable {
                 ].""", mouseX, mouseY, selectedBrush);
 
 		// Check teeth click targets
-		DentalGeometry.checkAllTeethClick(mouseX, mouseY, centerX, centerY).ifPresentOrElse(pos -> {
+		DentalGeometry.checkAllTeethClick(mouseX, mouseY, this.getWidth(), this.getHeight()).ifPresentOrElse(pos -> {
 			Tooth clickedTooth = mouth.getTooth(pos);
 			clickedTooth.setAvailable(!clickedTooth.isAvailable());
 			log.debug("""
@@ -148,7 +145,7 @@ public class DentalPanel extends JPanel implements Printable {
 
 			if (Objects.nonNull(selectedBrush)) {
 				// Check spaces click targets
-				DentalGeometry.checkAllSpacesHit(mouseX, mouseY, centerX, centerY)
+				DentalGeometry.checkAllSpacesHit(mouseX, mouseY, this.getWidth(), this.getHeight())
 						.ifPresentOrElse(hit -> {
 							Space space = mouth.getSpace(hit.position());
 							if (space.isAvailable()) {
@@ -250,12 +247,7 @@ public class DentalPanel extends JPanel implements Printable {
 
 			if (i == 15 || i == 31) continue;
 
-			Space space;
-			if (i < 15) {
-				space = this.mouth.getSpace(i);
-			} else {
-				space = this.mouth.getSpace(i - 1);
-			}
+			Space space = i < 15 ? this.mouth.getSpace(i) : this.mouth.getSpace(i - 1);
 
 			if (Objects.nonNull(brushSelection.getSelectedBrush()) ||
 					(Objects.nonNull(space.getOuterBrush()) || Objects.nonNull(space.getInnerBrush()))) {
