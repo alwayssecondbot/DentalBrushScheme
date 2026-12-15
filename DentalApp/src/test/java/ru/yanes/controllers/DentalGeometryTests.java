@@ -298,7 +298,7 @@ class DentalGeometryTests {
 				" 7, 1400, 1100, 667,  81, 1.47"
 		})
 		void matchesDrawnTooth(int index, int width, int height, int x, int y, double angleInPi) {
-			EntityCenter center = DentalGeometry.getToothRectangleCenter(width, height, index).orElseThrow();
+			EntityCenter center = DentalGeometry.getJawEntityCenter(width, height, index).orElseThrow();
 			assertAll(
 					() -> assertEquals(x, center.x()),
 					() -> assertEquals(y, center.y()),
@@ -309,7 +309,7 @@ class DentalGeometryTests {
 		@ParameterizedTest
 		@ValueSource(ints = {-1, 32})
 		void indexOutsideBothJawsReturnsEmpty(int index) {
-			assertTrue(DentalGeometry.getToothRectangleCenter(WIDTH, HEIGHT, index).isEmpty());
+			assertTrue(DentalGeometry.getJawEntityCenter(WIDTH, HEIGHT, index).isEmpty());
 		}
 	}
 

@@ -193,26 +193,41 @@ public class DentalGeometry {
 		return new EntityCenter(x, y);
 	}
 
-	public static Optional<EntityCenter> getToothRectangleCenter(int width, int height, int toothIndex) {
+	public static Optional<EntityCenter> getJawEntityCenter(int width, int height, double toothIndex) {
 		double currentAngle;
 		int centerX = width / 2;
 		int centerY;
 
 		if (toothIndex >= 0 && toothIndex <= 15) {
-			double angleStep = (UPPER_JAW_END_ANGLE - UPPER_JAW_START_ANGLE) / 15;
-			currentAngle = UPPER_JAW_START_ANGLE + angleStep * (double) toothIndex;
+			double angleStep = getAngleStep(UPPER_JAW_START_ANGLE, UPPER_JAW_END_ANGLE);
+
+			currentAngle = UPPER_JAW_START_ANGLE + angleStep * toothIndex;
 			centerY = height / 2 - JAW_VERTICAL_OFFSET;
 		} else if (toothIndex >= 16 && toothIndex <= 31) {
-			double angleStep = (LOWER_JAW_END_ANGLE - LOWER_JAW_START_ANGLE) / 15;
-			currentAngle = LOWER_JAW_START_ANGLE +  angleStep * (double) (toothIndex % 16);
+			double angleStep = getAngleStep(LOWER_JAW_START_ANGLE, LOWER_JAW_END_ANGLE);
+
+			currentAngle = LOWER_JAW_START_ANGLE +  angleStep * (toothIndex % 16);
 			centerY = height / 2 + JAW_VERTICAL_OFFSET;
 		} else {
 			return Optional.empty();
 		}
 
-		int x = (int) ((double) centerX + JAW_RADIUS_X * Math.cos(currentAngle));
-		int y = (int) ((double) centerY + JAW_RADIUS_Y * Math.sin(currentAngle));
+		int x = getX(centerX, currentAngle);
+		int y = getY(centerY, currentAngle);
+
 		return Optional.of(new EntityCenter(x, y, currentAngle));
+	}
+
+	public static double getAngleStep(double startAngle, double endAngle) {
+		return (endAngle - startAngle) / 15;
+	}
+
+	public static int getX(int center, double angle) {
+		return (int) (center + (JAW_RADIUS_X * Math.cos(angle)));
+	}
+
+	public static int getY(int center, double angle) {
+		return (int) (center + (JAW_RADIUS_Y * Math.sin(angle)));
 	}
 
 	/**

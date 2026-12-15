@@ -5,6 +5,7 @@ import org.slf4j.LoggerFactory;
 
 import ru.yanes.config.UITheme;
 import ru.yanes.controllers.DentalGeometry;
+import ru.yanes.controllers.EntityCenter;
 import ru.yanes.controllers.SpaceHit;
 import ru.yanes.models.Brush;
 import ru.yanes.models.Mouth;
@@ -151,10 +152,12 @@ public class DentalPanel extends JPanel implements Printable {
 						.ifPresentOrElse(hit -> {
 							Space space = mouth.getSpace(hit.position());
 							if (space.isAvailable()) {
-								if (hit.isInner()) {
+								if (hit.isInner() && space.isOuterEmpty()) {
 									space.setInnerBrush(selectedBrush);
-								} else {
+									this.repaint();
+								} else if ((! hit.isInner() && space.isInnerEmpty())) {
 									space.setOuterBrush(selectedBrush);
+									this.repaint();
 								}
 							}
 							log.debug("""
@@ -163,8 +166,6 @@ public class DentalPanel extends JPanel implements Printable {
 									inner: '{}',
 									brush: '{}'
 								].""", space.getPosition(), hit.isInner(), hit.isInner() ? space.getInnerBrush() : space.getOuterBrush());
-
-							this.repaint();
 						}, () -> log.trace("Click at x={}, y={} did not target any space.", mouseX, mouseY));
 			}
 		});
@@ -188,11 +189,11 @@ public class DentalPanel extends JPanel implements Printable {
 		int centerY = this.getHeight() / 2;
 
 		// Draw Upper Jaw (Angles from roughly 170 degrees to 10 degrees) and it is wider than lower jaw (radius X and Y smaller)
-		this.drawJaw(g2d, true, centerX, centerY - JAW_VERTICAL_OFFSET, UPPER_JAW_START_ANGLE, UPPER_JAW_END_ANGLE);
+		this.drawJaw(g2d, true, centerX, centerY - JAW_VERTICAL_OFFSET, UPPER_JAW_START_ANGLE, UPPER_JAW_END_ANGLE, this.getWidth(), this.getHeight());
 
 
 		// Draw Lower Jaw (Angles from roughly 190 degrees to 350 degrees)
-		this.drawJaw(g2d, false, centerX, centerY + JAW_VERTICAL_OFFSET, LOWER_JAW_START_ANGLE, LOWER_JAW_END_ANGLE);
+		this.drawJaw(g2d, false, centerX, centerY + JAW_VERTICAL_OFFSET, LOWER_JAW_START_ANGLE, LOWER_JAW_END_ANGLE, this.getWidth(), this.getHeight());
 
 		g2d.setFont(new Font(theme.panelMainFontFamily(), Font.BOLD, 25));
 		g2d.setColor(theme.panelSubColor());
@@ -238,40 +239,29 @@ public class DentalPanel extends JPanel implements Printable {
 	 * @param startAngle start angle of the arc;
 	 * @param endAngle   end angle of the arc.
 	 */
-	private void drawJaw(Graphics2D g2d, boolean upper, int centerX, int centerY, double startAngle, double endAngle) {
+	private void drawJaw(Graphics2D g2d, boolean upper, int centerX, int centerY, double startAngle, double endAngle, int width, int height) {
 
-		double angleStep = (endAngle - startAngle) / 15;
-		int start = upper ? 0 : 16;
-
-		for (int i = 0; i < 16; ++i) {
+		for (int i = 0; i < 32; ++i) {
 			// Retrieve the specific tooth based on our visual map[cite: 2]
-			Tooth tooth = this.mouth.getTooth(start + i);
+			Tooth tooth = this.mouth.getTooth(i);
+			EntityCenter toothCenter = DentalGeometry.getJawEntityCenter(width, height, i).orElse(null);
 
-			double currentAngle = startAngle + angleStep * (double) i;
+			this.drawTooth(g2d, tooth, toothCenter);
 
-			// Calculate x and y using polar equations for an ellipse
-			int x = (int) (centerX + JAW_RADIUS_X * Math.cos(currentAngle));
-			int y = (int) (centerY + JAW_RADIUS_Y * Math.sin(currentAngle));
+			if (i == 15 || i == 31) continue;
 
-			this.drawTooth(g2d, tooth, x, y, currentAngle);
-
-
+			Space space;
 			if (i < 15) {
-				Space space;
-				if (upper) {
-					space = this.mouth.getSpace(start + i);
-				} else {
-					space = this.mouth.getSpace(start + i - 1);
-				}
+				space = this.mouth.getSpace(i);
+			} else {
+				space = this.mouth.getSpace(i - 1);
+			}
 
-				if (Objects.nonNull(brushSelection.getSelectedBrush()) ||
-						(Objects.nonNull(space.getOuterBrush()) || Objects.nonNull(space.getInnerBrush()))) {
-					double midAngle = currentAngle + angleStep / 2;
-					int midX = (int) (centerX + JAW_RADIUS_X * Math.cos(midAngle));
-					int midY = (int) (centerY + JAW_RADIUS_Y * Math.sin(midAngle));
+			if (Objects.nonNull(brushSelection.getSelectedBrush()) ||
+					(Objects.nonNull(space.getOuterBrush()) || Objects.nonNull(space.getInnerBrush()))) {
 
-					this.drawSpaces(g2d, space, midX, midY, midAngle);
-				}
+				EntityCenter spaceCenter = DentalGeometry.getJawEntityCenter(width, height, i + 0.5).orElse(null);
+				this.drawSpaces(g2d, space, spaceCenter);
 			}
 		}
 	}
@@ -287,7 +277,7 @@ public class DentalPanel extends JPanel implements Printable {
 	 * @param y     y-coordinate of the tooth center;
 	 * @param angle tooth rotation angle (in radians).
 	 */
-	private void drawTooth(Graphics2D g2d, Tooth tooth, int x, int y, double angle) {
+	private void drawTooth(Graphics2D g2d, Tooth tooth, EntityCenter toothCenter) {
 
 		log.trace("Rendering tooth FDI: '{}'.", tooth.getPosition());
 
@@ -295,11 +285,11 @@ public class DentalPanel extends JPanel implements Printable {
 		AffineTransform originalTransform = g2d.getTransform();
 
 		// Translate the origin to our calculated x, y coordinates
-		g2d.translate(x, y);
+		g2d.translate(toothCenter.x(), toothCenter.y());
 
 		// Rotate the canvas so the tooth points outward from the center
 		// Adding Math.PI / 2 ensures the "top" of the tooth shape points away from the center
-		g2d.rotate(angle + (Math.PI / 2));
+		g2d.rotate(toothCenter.currentAngle() + (Math.PI / 2));
 
 		// Draw the tooth shape (centered on 0,0 since we translated)
 		g2d.setColor(tooth.isAvailable() ? theme.toothColor() : theme.unavailableToothColor());
@@ -334,16 +324,16 @@ public class DentalPanel extends JPanel implements Printable {
 	 * @param y     y-coordinate of the gap center;
 	 * @param angle gap rotation angle (in radians).
 	 */
-	private void drawSpaces(Graphics2D g2d, Space space, int x, int y, double angle) {
+	private void drawSpaces(Graphics2D g2d, Space space, EntityCenter spaceCenter) {
 		// Save the original transform state
 		AffineTransform originalTransform = g2d.getTransform();
 
 		// Translate the origin to our calculated x, y coordinates
-		g2d.translate(x, y);
+		g2d.translate(spaceCenter.x(), spaceCenter.y());
 
 		// Rotate the canvas so the tooth points outward from the center
 		// Adding Math.PI / 2 ensures the "top" of the tooth shape points away from the center
-		g2d.rotate(angle + (Math.PI / 2));
+		g2d.rotate(spaceCenter.currentAngle() + (Math.PI / 2));
 
 		Function<Brush, Color> getColor = (brush) -> {
 			if (space.isAvailable()) {
