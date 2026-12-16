@@ -41,7 +41,7 @@
               <option name="provider" value="codex" />
               <option name="sessionId" value="01a25682-3ea1-7ae1-b181-f00c37f2e10f" />
               <option name="cwd" value="D:\JetBrains\IdeaProjects\DentalBrushScheme" />
-              <option name="model" value="gpt-6.2-astra" />
+              <option name="model" value="gpt-6.3-astra" />
               <option name="permissionMode" value="default" />
               <option name="claudeSupplierId" value="__session_supplier_unavailable__" />
               <option name="codexSupplierId" value="__codex_cli_login__" />

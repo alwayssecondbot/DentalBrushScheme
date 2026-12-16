@@ -6,7 +6,6 @@ import org.slf4j.LoggerFactory;
 import ru.yanes.config.UITheme;
 import ru.yanes.controllers.DentalGeometry;
 import ru.yanes.controllers.EntityCenter;
-import ru.yanes.controllers.SpaceHit;
 import ru.yanes.models.Brush;
 import ru.yanes.models.Mouth;
 import ru.yanes.models.Space;
@@ -26,7 +25,6 @@ import java.awt.print.PageFormat;
 import java.awt.print.Printable;
 import java.awt.print.PrinterException;
 import java.util.Objects;
-import java.util.Optional;
 import java.util.function.Function;
 
 
@@ -185,12 +183,8 @@ public class DentalPanel extends JPanel implements Printable {
 		int centerX = this.getWidth() / 2;
 		int centerY = this.getHeight() / 2;
 
-		// Draw Upper Jaw (Angles from roughly 170 degrees to 10 degrees) and it is wider than lower jaw (radius X and Y smaller)
-		this.drawJaw(g2d, true, centerX, centerY - JAW_VERTICAL_OFFSET, UPPER_JAW_START_ANGLE, UPPER_JAW_END_ANGLE, this.getWidth(), this.getHeight());
-
-
-		// Draw Lower Jaw (Angles from roughly 190 degrees to 350 degrees)
-		this.drawJaw(g2d, false, centerX, centerY + JAW_VERTICAL_OFFSET, LOWER_JAW_START_ANGLE, LOWER_JAW_END_ANGLE, this.getWidth(), this.getHeight());
+		// Draw both jaws
+		this.drawJaws(g2d, this.getWidth(), this.getHeight());
 
 		g2d.setFont(new Font(theme.panelMainFontFamily(), Font.BOLD, 25));
 		g2d.setColor(theme.panelSubColor());
@@ -236,23 +230,23 @@ public class DentalPanel extends JPanel implements Printable {
 	 * @param startAngle start angle of the arc;
 	 * @param endAngle   end angle of the arc.
 	 */
-	private void drawJaw(Graphics2D g2d, boolean upper, int centerX, int centerY, double startAngle, double endAngle, int width, int height) {
+	private void drawJaws(Graphics2D g2d, int width, int height) {
 
-		for (int i = 0; i < 32; ++i) {
+		for (int i = 0; i < Mouth.TEETH_COUNT; ++i) {
 			// Retrieve the specific tooth based on our visual map[cite: 2]
 			Tooth tooth = this.mouth.getTooth(i);
-			EntityCenter toothCenter = DentalGeometry.getJawEntityCenter(width, height, i).orElse(null);
+			EntityCenter toothCenter = DentalGeometry.getToothCenter(width, height, i);
 
 			this.drawTooth(g2d, tooth, toothCenter);
+		}
 
-			if (i == 15 || i == 31) continue;
-
-			Space space = i < 15 ? this.mouth.getSpace(i) : this.mouth.getSpace(i - 1);
+		for (int i = 0; i < Mouth.SPACES_COUNT; ++i) {
+			Space space = this.mouth.getSpace(i);
 
 			if (Objects.nonNull(brushSelection.getSelectedBrush()) ||
 					(Objects.nonNull(space.getOuterBrush()) || Objects.nonNull(space.getInnerBrush()))) {
 
-				EntityCenter spaceCenter = DentalGeometry.getJawEntityCenter(width, height, i + 0.5).orElse(null);
+				EntityCenter spaceCenter = DentalGeometry.getSpaceCenter(width, height, i);
 				this.drawSpaces(g2d, space, spaceCenter);
 			}
 		}

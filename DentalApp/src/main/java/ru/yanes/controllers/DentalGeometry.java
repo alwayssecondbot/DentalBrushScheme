@@ -1,6 +1,7 @@
 package ru.yanes.controllers;
 
 import ru.yanes.models.Brush;
+import ru.yanes.models.Mouth;
 
 import static ru.yanes.config.DentalGeometryConstants.*;
 
@@ -27,8 +28,8 @@ public class DentalGeometry {
 	 */
 	public static Optional<Integer> checkAllTeethClick(int mouseX, int mouseY, int width, int height) {
 
-		for (int i = 0; i < 32; ++i) {
-			EntityCenter toothCenter = getJawEntityCenter(width, height, i).orElse(null);
+		for (int i = 0; i < Mouth.TEETH_COUNT; ++i) {
+			EntityCenter toothCenter = getToothCenter(width, height, i);
 
 			if (getDistance(mouseX, mouseY, toothCenter.x(), toothCenter.y()) <= TOOTH_CLICK_RADIUS) {
 				return Optional.of(i);
@@ -50,11 +51,9 @@ public class DentalGeometry {
 	 *         or an empty optional if the click misses every space
 	 */
 	public static Optional<SpaceHit> checkAllSpacesHit(int mouseX, int mouseY, int width, int height) {
-		for (int i = 0; i < 32; ++i) {
+		for (int i = 0; i < Mouth.SPACES_COUNT; ++i) {
 
-			if (i == 15 || i == 31) continue;
-
-			EntityCenter spaceCenter = getJawEntityCenter(width, height, i + 0.5).orElse(null);
+			EntityCenter spaceCenter = getSpaceCenter(width, height, i);
 
 			double sin = Math.sin(spaceCenter.currentAngle() + Math.PI / 2);
 			double cos = Math.cos(spaceCenter.currentAngle() + Math.PI / 2);
@@ -65,12 +64,10 @@ public class DentalGeometry {
 			int innerX = (int) Math.round(spaceCenter.x() - INNER_SPACE_CENTER_Y * sin);
 			int innerY = (int) Math.round(spaceCenter.y() + INNER_SPACE_CENTER_Y * cos);
 
-			int spacePosition = i < 15 ? i : i - 1;
-
 			if (getDistance(mouseX, mouseY, outerX, outerY) <= SPACE_CLICK_RADIUS) {
-				return Optional.of(new SpaceHit(spacePosition, false));
+				return Optional.of(new SpaceHit(i, false));
 			} else if (getDistance(mouseX, mouseY, innerX, innerY) <= SPACE_CLICK_RADIUS) {
-				return Optional.of(new SpaceHit(spacePosition, true));
+				return Optional.of(new SpaceHit(i, true));
 			}
 		}
 
@@ -132,40 +129,54 @@ public class DentalGeometry {
 		return new EntityCenter(x, y);
 	}
 
-	public static Optional<EntityCenter> getJawEntityCenter(int width, int height, double index) {
+
+	public static EntityCenter getToothCenter(int width, int height, int index) {
+		if (index < Mouth.TEETH_COUNT && index >= 0) {
+			return getJawEntityCenter(width, height, index);
+		} else throw(new IndexOutOfBoundsException(index));
+	}
+
+	public static EntityCenter getSpaceCenter(int width, int height, int index) {
+		if (index < Mouth.SPACES_COUNT && index >= 0) {
+			return getJawEntityCenter(width, height,
+					index < Mouth.SPACES_PER_JAW ? index + 0.5 : index + 1.5);
+		} else throw(new IndexOutOfBoundsException(index));
+	}
+
+	private static EntityCenter getJawEntityCenter(int width, int height, double index) {
 		double currentAngle;
 		int centerX = width / 2;
 		int centerY;
 
-		if (index >= 0 && index <= 15) {
+		if (index >= 0 && index < Mouth.TEETH_PER_JAW) {
 			double angleStep = getAngleStep(UPPER_JAW_START_ANGLE, UPPER_JAW_END_ANGLE);
 
 			currentAngle = UPPER_JAW_START_ANGLE + angleStep * index;
 			centerY = height / 2 - JAW_VERTICAL_OFFSET;
-		} else if (index >= 16 && index <= 31) {
+		} else {
 			double angleStep = getAngleStep(LOWER_JAW_START_ANGLE, LOWER_JAW_END_ANGLE);
 
-			currentAngle = LOWER_JAW_START_ANGLE +  angleStep * (index % 16);
+			currentAngle = LOWER_JAW_START_ANGLE +  angleStep * (index % Mouth.TEETH_PER_JAW);
 			centerY = height / 2 + JAW_VERTICAL_OFFSET;
-		} else {
-			return Optional.empty();
 		}
+
+
 
 		int x = getX(centerX, currentAngle);
 		int y = getY(centerY, currentAngle);
 
-		return Optional.of(new EntityCenter(x, y, currentAngle));
+		return new EntityCenter(x, y, currentAngle);
 	}
 
-	public static double getAngleStep(double startAngle, double endAngle) {
-		return (endAngle - startAngle) / 15;
+	private static double getAngleStep(double startAngle, double endAngle) {
+		return (endAngle - startAngle) / (Mouth.TEETH_PER_JAW - 1);
 	}
 
-	public static int getX(int center, double angle) {
+	private static int getX(int center, double angle) {
 		return (int) (center + (JAW_RADIUS_X * Math.cos(angle)));
 	}
 
-	public static int getY(int center, double angle) {
+	private static int getY(int center, double angle) {
 		return (int) (center + (JAW_RADIUS_Y * Math.sin(angle)));
 	}
 
@@ -181,6 +192,4 @@ public class DentalGeometry {
 	private static double getDistance(int x1, int y1, int x2, int y2) {
 		return Math.sqrt(Math.pow(x1 - x2, 2) + Math.pow(y1 - y2, 2));
 	}
-
-
 }

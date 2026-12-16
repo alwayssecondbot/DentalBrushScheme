@@ -19,6 +19,14 @@ public class Mouth {
 	 */
 	private final Space[] spaces;
 
+	private static final int[] TEETH_POSITION = new int[] {28, 27, 26, 25, 24, 23, 22, 21, 11, 12, 13, 14, 15, 16, 17, 18, 48, 47, 46, 45, 44, 43, 42, 41, 31, 32, 33, 34, 35, 36, 37, 38};
+
+	public static final int TEETH_COUNT = TEETH_POSITION.length;
+	public static final int TEETH_PER_JAW = TEETH_COUNT / 2;
+	public static final int SPACES_COUNT = TEETH_COUNT - 2;
+	public static final int SPACES_PER_JAW = SPACES_COUNT / 2;
+
+
 	/**
 	 * Creates a mouth model, initializing 32 teeth with fixed FDI positions
 	 * and 30 spaces between them. Wisdom teeth (18, 28, 38, 48) are created inaccessible.
@@ -27,23 +35,19 @@ public class Mouth {
 	 * Spaces are created for each pair of adjacent teeth, except for the pair "18–48" (the transition between the jaws).
 	 */
 	public Mouth() {
-		int[] TEETH_POSITION = new int[] {28, 27, 26, 25, 24, 23, 22, 21, 11, 12, 13, 14, 15, 16, 17, 18, 48, 47, 46, 45, 44, 43, 42, 41, 31, 32, 33, 34, 35, 36, 37, 38};
+		this.teeth = new Tooth[TEETH_COUNT];
 
-		int teethNumber = TEETH_POSITION.length;
-		this.teeth = new Tooth[teethNumber];
-
-		for(int i = 0; i < teethNumber; ++i) {
+		for(int i = 0; i < TEETH_COUNT; ++i) {
 			this.teeth[i] = new Tooth(TEETH_POSITION[i]);
 		}
 
 		// Number of spaces for each jaw lesser by 1 (for 2 jaws by 2)
-		int spaceNumber = teeth.length - 2;
-		this.spaces = new Space[spaceNumber];
+		this.spaces = new Space[SPACES_COUNT];
 
 
-		for(int i = 0; i < spaceNumber; ++i) {
+		for(int i = 0; i < SPACES_COUNT; ++i) {
 			//As we don't have spaces between 38 and 28 teeth we skip this pare
-			if (i >= 15) {
+			if (i >= SPACES_PER_JAW) {
 				this.spaces[i] = new Space(this.teeth[i + 1], this.teeth[i + 2], i);
 			} else {
 				this.spaces[i] = new Space(this.teeth[i], this.teeth[i + 1], i);
