@@ -8,7 +8,7 @@ import static ru.yanes.config.DentalGeometryConstants.*;
 import java.util.Optional;
 
 /**
- * Computes tooth and interdental space hits in dental panel coordinates and brush swatch
+ * Computes tooth and space centers and hits in dental panel coordinates, and brush swatch
  * centers and hits in brush panel coordinates. Tooth and space results use the zero-based
  * indices accepted by {@link ru.yanes.models.Mouth#getTooth(int)} and {@link ru.yanes.models.Mouth#getSpace(int)}.
  */
@@ -17,12 +17,12 @@ public class DentalGeometry {
 
 	/**
 	 * Finds the first tooth hit by a click, searching the upper jaw before the lower jaw.
-	 * Each jaw's arc center is offset vertically from the panel center.
+	 * The click radius includes its boundary.
 	 *
 	 * @param mouseX horizontal click coordinate in the panel
 	 * @param mouseY vertical click coordinate in the panel
-	 * @param centerX horizontal coordinate of the panel center
-	 * @param centerY vertical coordinate of the panel center
+	 * @param width dental panel width in pixels
+	 * @param height dental panel height in pixels
 	 * @return the tooth index in {@link ru.yanes.models.Mouth} (0–15 on the upper jaw,
 	 *         16–31 on the lower jaw), or an empty optional if the click misses both jaws
 	 */
@@ -41,12 +41,13 @@ public class DentalGeometry {
 
 	/**
 	 * Locates the inner or outer part of an interdental space, searching the upper jaw first.
-	 * The result depends only on geometry, regardless of brush selection or space availability.
+	 * Each side is tested within an inclusive radius of its rotated triangle centroid,
+	 * regardless of brush selection or space availability.
 	 *
 	 * @param mouseX horizontal click coordinate in the panel
 	 * @param mouseY vertical click coordinate in the panel
-	 * @param centerX horizontal coordinate of the panel center
-	 * @param centerY vertical coordinate of the panel center
+	 * @param width dental panel width in pixels
+	 * @param height dental panel height in pixels
 	 * @return the space index (0–14 on the upper jaw, 15–29 on the lower jaw) and the side hit,
 	 *         or an empty optional if the click misses every space
 	 */
@@ -130,12 +131,30 @@ public class DentalGeometry {
 	}
 
 
+	/**
+	 * Locates the point on the jaw ellipse at the indexed tooth.
+	 *
+	 * @param width dental panel width in pixels
+	 * @param height dental panel height in pixels
+	 * @param index zero-based tooth index in drawing order, upper jaw first
+	 * @return the panel coordinates and jaw arc angle in radians
+	 * @throws IndexOutOfBoundsException if the index is outside the tooth array
+	 */
 	public static EntityCenter getToothCenter(int width, int height, int index) {
 		if (index < Mouth.TEETH_COUNT && index >= 0) {
 			return getJawEntityCenter(width, height, index);
 		} else throw(new IndexOutOfBoundsException(index));
 	}
 
+	/**
+	 * Locates the point on the jaw ellipse halfway in angle between two neighboring teeth.
+	 *
+	 * @param width dental panel width in pixels
+	 * @param height dental panel height in pixels
+	 * @param index zero-based space index in drawing order, upper jaw first
+	 * @return the panel coordinates and jaw arc angle in radians
+	 * @throws IndexOutOfBoundsException if the index is outside the space array
+	 */
 	public static EntityCenter getSpaceCenter(int width, int height, int index) {
 		if (index < Mouth.SPACES_COUNT && index >= 0) {
 			return getJawEntityCenter(width, height,

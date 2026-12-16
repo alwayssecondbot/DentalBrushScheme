@@ -1,11 +1,11 @@
 package ru.yanes.controllers;
 
 /**
- * Center of a brush swatch in pixels relative to the upper-left corner of the brush panel.
- * Painting and hit testing both use {@link DentalGeometry#getBrushCircleCenter(int, int, ru.yanes.models.Brush)}.
+ * Position in panel pixels measured from the upper-left corner.
  *
- * @param x x-coordinate of the circle center;
- * @param y y-coordinate of the circle center.
+ * @param x horizontal coordinate
+ * @param y vertical coordinate
+ * @param currentAngle ellipse parameter in radians for a tooth or space, or zero for a brush swatch
  */
 public record EntityCenter(int x, int y, double currentAngle) {
 	EntityCenter(int x, int y) {

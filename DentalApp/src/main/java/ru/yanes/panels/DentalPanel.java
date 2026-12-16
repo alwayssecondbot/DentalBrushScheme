@@ -220,15 +220,11 @@ public class DentalPanel extends JPanel implements Printable {
 	}
 
 	/**
-	 * Draws a single jaw: all 16 teeth and spaces between them (if necessary).
-	 * Spaces are drawn only if a toothbrush is selected or if a toothbrush is already placed in them.
+	 * Draws the teeth of both jaws, followed by occupied spaces or all spaces while a brush is selected.
 	 *
-	 * @param g2d        2D graphics context;
-	 * @param upper      {@code true} for the upper jaw, {@code false} for the lower jaw;
-	 * @param centerX    x-coordinate of the arc center;
-	 * @param centerY    y-coordinate of the arc center;
-	 * @param startAngle start angle of the arc;
-	 * @param endAngle   end angle of the arc.
+	 * @param g2d panel graphics
+	 * @param width dental panel width in pixels
+	 * @param height dental panel height in pixels
 	 */
 	private void drawJaws(Graphics2D g2d, int width, int height) {
 
@@ -259,9 +255,7 @@ public class DentalPanel extends JPanel implements Printable {
 	 *
 	 * @param g2d   2D graphics context;
 	 * @param tooth tooth object;
-	 * @param x     x-coordinate of the tooth center;
-	 * @param y     y-coordinate of the tooth center;
-	 * @param angle tooth rotation angle (in radians).
+	 * @param toothCenter panel position and jaw arc angle
 	 */
 	private void drawTooth(Graphics2D g2d, Tooth tooth, EntityCenter toothCenter) {
 
@@ -306,9 +300,7 @@ public class DentalPanel extends JPanel implements Printable {
 	 *
 	 * @param g2d   2D graphics context;
 	 * @param space gap object;
-	 * @param x     x-coordinate of the gap center;
-	 * @param y     y-coordinate of the gap center;
-	 * @param angle gap rotation angle (in radians).
+	 * @param spaceCenter panel position and jaw arc angle
 	 */
 	private void drawSpaces(Graphics2D g2d, Space space, EntityCenter spaceCenter) {
 		// Save the original transform state
