@@ -1,6 +1,5 @@
 package ru.yanes.models;
 
-import lombok.Getter;
 import java.util.Arrays;
 
 /**
@@ -9,7 +8,6 @@ import java.util.Arrays;
  * Indices 16 through 31 correspond to 48 through 41 followed by 31 through 38.
  * Space index 15 connects the first two lower teeth.
  */
-@Getter
 public class Mouth {
 	/** An array of all teeth. The order corresponds to the order of drawing on the diagram (see the class description). */
 	private final Tooth[] teeth;
@@ -18,6 +16,17 @@ public class Mouth {
 	 * indices 0–14 are the upper jaw, indices 15–29 are the lower jaw.
 	 */
 	private final Space[] spaces;
+	/** FDI numbers in the order used to draw and index the teeth. */
+	private static final int[] TEETH_POSITION = new int[] {28, 27, 26, 25, 24, 23, 22, 21, 11, 12, 13, 14, 15, 16, 17, 18, 48, 47, 46, 45, 44, 43, 42, 41, 31, 32, 33, 34, 35, 36, 37, 38};
+	/** Total number of indexed teeth across both jaws. */
+	public static final int TEETH_COUNT = TEETH_POSITION.length;
+	/** Number of tooth centers on each jaw arc. */
+	public static final int TEETH_PER_JAW = TEETH_COUNT / 2;
+	/** Total number of spaces between neighbors on the same jaw. */
+	public static final int SPACES_COUNT = TEETH_COUNT - 2;
+	/** Number of spaces between consecutive teeth on each jaw. */
+	public static final int SPACES_PER_JAW = SPACES_COUNT / 2;
+
 
 	/**
 	 * Creates a mouth model, initializing 32 teeth with fixed FDI positions
@@ -27,23 +36,19 @@ public class Mouth {
 	 * Spaces are created for each pair of adjacent teeth, except for the pair "18–48" (the transition between the jaws).
 	 */
 	public Mouth() {
-		int[] TEETH_POSITION = new int[] {28, 27, 26, 25, 24, 23, 22, 21, 11, 12, 13, 14, 15, 16, 17, 18, 48, 47, 46, 45, 44, 43, 42, 41, 31, 32, 33, 34, 35, 36, 37, 38};
+		this.teeth = new Tooth[TEETH_COUNT];
 
-		int teethNumber = TEETH_POSITION.length;
-		this.teeth = new Tooth[teethNumber];
-
-		for(int i = 0; i < teethNumber; ++i) {
+		for(int i = 0; i < TEETH_COUNT; ++i) {
 			this.teeth[i] = new Tooth(TEETH_POSITION[i]);
 		}
 
 		// Number of spaces for each jaw lesser by 1 (for 2 jaws by 2)
-		int spaceNumber = teeth.length - 2;
-		this.spaces = new Space[spaceNumber];
+		this.spaces = new Space[SPACES_COUNT];
 
 
-		for(int i = 0; i < spaceNumber; ++i) {
+		for(int i = 0; i < SPACES_COUNT; ++i) {
 			//As we don't have spaces between 38 and 28 teeth we skip this pare
-			if (i >= 15) {
+			if (i >= SPACES_PER_JAW) {
 				this.spaces[i] = new Space(this.teeth[i + 1], this.teeth[i + 2], i);
 			} else {
 				this.spaces[i] = new Space(this.teeth[i], this.teeth[i + 1], i);

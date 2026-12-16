@@ -94,18 +94,18 @@ public class DentalPanelTests {
 		return image;
 	}
 
-	@Nested
-	@DisplayName("Rendering")
-	class RenderingTests {
-
-		@Test
-		@DisplayName("Each tooth has right color")
-		void eachToothHasRightColor() {
-			BufferedImage image = getRender(dentalPanel);
-
-			Map<Integer, Color> colorMap = new HashMap<Integer, Color>();
-
-			assertThat();
-		}
-	}
+//	@Nested
+//	@DisplayName("Rendering")
+//	class RenderingTests {
+//
+//		@Test
+//		@DisplayName("Each tooth has right color")
+//		void eachToothHasRightColor() {
+//			BufferedImage image = getRender(dentalPanel);
+//
+//			Map<Integer, Color> colorMap = new HashMap<Integer, Color>();
+//
+//			assertThat();
+//		}
+//	}
 }
