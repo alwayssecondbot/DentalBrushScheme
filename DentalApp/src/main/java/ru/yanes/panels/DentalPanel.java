@@ -31,7 +31,9 @@ import java.util.function.Function;
 /**
  * Displays and edits the {@link Mouth} and prints the scheme with its comment field on one page.
  * Clicking a tooth toggles its availability. Selecting a brush reveals the space markers
- * and lets the user assign that brush to a side. Occupied spaces remain visible after deselection.
+ * and lets the user assign that brush to a side. After deselection, only occupied sides
+ * remain visible. Empty available spaces use dashed outlines. Spaces between two
+ * unavailable teeth use the unavailable fill color and ignore mouse presses.
  */
 public class DentalPanel extends JPanel implements Printable {
 	/**
@@ -112,11 +114,11 @@ public class DentalPanel extends JPanel implements Printable {
 	 * <p>
 	 * If the click misses every tooth and a brush is selected, the panel checks the
 	 * interdental spaces. Clicking an available side assigns the selected brush,
-	 * or removes it if the same brush is already assigned there.
+	 * or removes it if the same brush is already assigned there. A press on an
+	 * unavailable space or opposite an occupied side has no effect.
 	 *
 	 * @param mouseX horizontal click coordinate in this panel
 	 * @param mouseY vertical click coordinate in this panel
-	 * @throws IllegalStateException if the opposite side of the hit space already holds a brush
 	 */
 	private void handlePanelClick(int mouseX, int mouseY) {
 		Brush selectedBrush = brushSelection.getSelectedBrush();

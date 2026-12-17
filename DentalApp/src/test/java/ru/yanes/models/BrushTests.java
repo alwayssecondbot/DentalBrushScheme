@@ -40,6 +40,7 @@ class BrushTests {
 
 	@ParameterizedTest(name = "{0} has a non-null color")
 	@EnumSource(Brush.class)
+	@DisplayName("Every brush has a color")
 	void everyBrushHasAColor(Brush brush) {
 		assertNotNull(brush.getColor());
 	}

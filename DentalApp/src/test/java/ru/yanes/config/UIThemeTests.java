@@ -100,6 +100,7 @@ class UIThemeTests {
 
 		@ParameterizedTest(name = "DEFAULT component {0} is not null")
 		@MethodSource("ru.yanes.config.UIThemeTests#componentNames")
+		@DisplayName("The default theme supplies every component")
 		void defaultComponentIsNotNull(String componentName) throws ReflectiveOperationException {
 			Object value = UITheme.class.getMethod(componentName).invoke(UITheme.DEFAULT);
 			assertNotNull(value, () -> "DEFAULT." + componentName + " is null");
@@ -133,6 +134,7 @@ class UIThemeTests {
 
 		@ParameterizedTest(name = "null {0} throws NullPointerException with the component name")
 		@MethodSource("ru.yanes.config.UIThemeTests#nullComponentCases")
+		@DisplayName("The theme rejects null components")
 		void nullComponentThrows(String componentName, UnaryOperator<UITheme.UIThemeBuilder> modification) {
 			UITheme.UIThemeBuilder builder = modification.apply(UITheme.DEFAULT.toBuilder());
 

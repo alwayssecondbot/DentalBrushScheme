@@ -132,6 +132,7 @@ class BrushPanelTests {
 	class BrushPanelClickHandlingTests {
 		@ParameterizedTest(name = "Click on the center of {0} brush's circle")
 		@EnumSource(Brush.class)
+		@DisplayName("Clicking a swatch selects its brush")
 		void clickOnEachBrushCircle(Brush brush) {
 			EntityCenter entityCenter = DentalGeometry.getBrushCircleCenter(WIDTH, HEIGHT, brush);
 			click(entityCenter.x(), entityCenter.y());
@@ -139,7 +140,7 @@ class BrushPanelTests {
 		}
 
 		@Test
-		@DisplayName("Click on the same brush twice set it and then unset it")
+		@DisplayName("Clicking a swatch twice clears the selection")
 		void clickOnBrushTwiceUnsetIt() {
 			Brush brush = Brush.values()[3];
 			EntityCenter entityCenter = DentalGeometry.getBrushCircleCenter(WIDTH, HEIGHT, brush);
@@ -155,7 +156,7 @@ class BrushPanelTests {
 		}
 
 		@Test
-		@DisplayName("Two clicks on different brushes set first, then second and keep it")
+		@DisplayName("Clicking a second swatch selects its brush")
 		void twoClickOnDifferentBrushes() {
 			Brush brush1 = Brush.values()[2];
 			EntityCenter entityCenter1 = DentalGeometry.getBrushCircleCenter(WIDTH, HEIGHT, brush1);
@@ -173,7 +174,7 @@ class BrushPanelTests {
 		}
 
 		@Test
-		@DisplayName("Click between brush circles sets nothing")
+		@DisplayName("Clicking between swatches leaves the selection empty")
 		void clickBetweenBrushesDoNothing() {
 			EntityCenter entityCenter1 = DentalGeometry.getBrushCircleCenter(WIDTH, HEIGHT, Brush.values()[0]);
 			EntityCenter entityCenter2 = DentalGeometry.getBrushCircleCenter(WIDTH, HEIGHT, Brush.values()[1]);
@@ -183,7 +184,7 @@ class BrushPanelTests {
 		}
 
 		@Test
-		@DisplayName("Click on the edge of brush circle sets it")
+		@DisplayName("Clicking the swatch edge selects its brush")
 		void clickOnBrushEdgeSetsIt() {
 			Brush brush = Brush.values()[2];
 			EntityCenter entityCenter = DentalGeometry.getBrushCircleCenter(WIDTH, HEIGHT, brush);
@@ -193,7 +194,7 @@ class BrushPanelTests {
 		}
 
 		@Test
-		@DisplayName("Click one pixel down from the brush circle edge do nothing")
+		@DisplayName("A click one pixel below the swatch misses")
 		void clickOnOnePixelDownEdgeDoNothing() {
 			EntityCenter entityCenter = DentalGeometry.getBrushCircleCenter(WIDTH, HEIGHT, Brush.L);
 
@@ -207,13 +208,14 @@ class BrushPanelTests {
 	class BrushPanelRenderingTests {
 
 		@Test
-		@DisplayName("Painting panel doesn't throw exception if there is no selected brush")
+		@DisplayName("The palette renders with an empty selection")
 		void paintingPanelDoesntThrowException() {
 			assertDoesNotThrow(() -> getRender(brushPanel));
 		}
 
 		@ParameterizedTest(name = "Brush {0} has correct own color")
 		@EnumSource(Brush.class)
+		@DisplayName("Each swatch uses its brush color")
 		void brushHasCorrectOwnColor(Brush brush) {
 			EntityCenter entityCenter = DentalGeometry.getBrushCircleCenter(WIDTH, HEIGHT, brush);
 
@@ -234,6 +236,7 @@ class BrushPanelTests {
 
 		@ParameterizedTest(name = "Brush {0} doesn't have the selection shadow when nothing is selected")
 		@EnumSource(Brush.class)
+		@DisplayName("An empty selection shows no selection shadow")
 		void brushDoesntHaveOutline(Brush brush) {
 			EntityCenter entityCenter = DentalGeometry.getBrushCircleCenter(WIDTH, HEIGHT, brush);
 
@@ -243,6 +246,7 @@ class BrushPanelTests {
 
 		@ParameterizedTest(name = "Selected brush {0} has the selection shadow")
 		@EnumSource(Brush.class)
+		@DisplayName("The selected swatch has a shadow")
 		void brushHasOutline(Brush brush) {
 			EntityCenter entityCenter = DentalGeometry.getBrushCircleCenter(WIDTH, HEIGHT, brush);
 			brushSelection.toggleSelection(brush);
@@ -253,6 +257,7 @@ class BrushPanelTests {
 
 		@ParameterizedTest(name = "Selected brush {0} has the selection shadow but others don't")
 		@EnumSource(Brush.class)
+		@DisplayName("Only the selected swatch has a shadow")
 		void onlySelectedBrushHasOutlineStroke(Brush brush) {
 			brushSelection.toggleSelection(brush);
 
@@ -274,7 +279,7 @@ class BrushPanelTests {
 	class BrushPanelContrastThemeTests {
 
 		@Test
-		@DisplayName("Contrast theme colors differ from the default ones, so the tests below are meaningful")
+		@DisplayName("Contrast theme colors differ from the defaults")
 		void contrastThemeDiffersFromDefault() {
 			assertAll(
 					() -> assertNotEquals(UITheme.DEFAULT.backgroundColor(), CONTRAST_THEME.backgroundColor()),
@@ -295,6 +300,7 @@ class BrushPanelTests {
 
 		@ParameterizedTest(name = "Selection shadow of {0} is painted with the shadow color of the panel's theme")
 		@EnumSource(Brush.class)
+		@DisplayName("The selection shadow uses the theme color")
 		void selectionShadowUsesThemeColor(Brush brush) {
 			BrushSelection selection = new BrushSelection();
 			BrushPanel panel = createPanel(selection, CONTRAST_THEME);

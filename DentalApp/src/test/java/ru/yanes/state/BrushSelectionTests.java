@@ -41,7 +41,7 @@ class BrushSelectionTests {
 	class ToggleSelectedBrushTests {
 
 		@Test
-		@DisplayName("Set selected brush to null if selected and toggled are equal")
+		@DisplayName("Selecting the same brush clears the selection")
 		void toggleIfBrushesEqual() {
 			Brush brush = Brush.L;
 
@@ -52,7 +52,7 @@ class BrushSelectionTests {
 		}
 
 		@Test
-		@DisplayName("Change selected brush if selected and toggled aren't equal")
+		@DisplayName("Selecting a different brush replaces the selection")
 		void toggleIfBrushesNotEqual() {
 			Brush brush = Brush.L;
 			brushSelection.toggleSelection(brush);
@@ -64,7 +64,7 @@ class BrushSelectionTests {
 		}
 
 		@Test
-		@DisplayName("Select same brush as it was if toggle it three times")
+		@DisplayName("Three toggles leave the brush selected")
 		void toggleIfSelectSameBrushThreeTimes() {
 			Brush brush = Brush.L;
 
@@ -76,7 +76,7 @@ class BrushSelectionTests {
 		}
 
 		@Test
-		@DisplayName("Toggle null doesn't act on selected brush")
+		@DisplayName("A null brush preserves the current selection")
 		void toggleNullDoesntActOnSelectedBrush() {
 			Brush brush = Brush.L;
 			brushSelection.toggleSelection(brush);
@@ -88,7 +88,7 @@ class BrushSelectionTests {
 		}
 
 		@Test
-		@DisplayName("Toggle null brush and get exception")
+		@DisplayName("Selecting a null brush throws")
 		void toggleNullBrush() {
 			assertThrows(NullPointerException.class, () -> brushSelection.toggleSelection(null));
 		}
@@ -126,7 +126,7 @@ class BrushSelectionTests {
 		}
 
 		@Test
-		@DisplayName("Listener doesn't receive new brush if there was no toggles")
+		@DisplayName("Registration alone sends no notification")
 		void listenerDoesntReceiveNewBrush() {
 			Brush brush = Brush.L;
 			brushSelection.toggleSelection(brush);
@@ -138,7 +138,7 @@ class BrushSelectionTests {
 		}
 
 		@Test
-		@DisplayName("Listener doesn't get called if there was toggle with null")
+		@DisplayName("A null brush sends no notification")
 		void listenerDoesntGetCalledIfNull() {
 			List<Brush> received = new ArrayList<>();
 			brushSelection.addListener(received::add);
@@ -177,7 +177,7 @@ class BrushSelectionTests {
 		}
 
 		@Test
-		@DisplayName("Listener gets current brush when call selected brush")
+		@DisplayName("Listeners can read the updated selection")
 		void listenerGetsCurrentBrush() {
 			Brush brush = Brush.L;
 			brushSelection.toggleSelection(brush);
@@ -221,6 +221,7 @@ class BrushSelectionTests {
 
 		@ParameterizedTest(name = "Listener gets brush type {0} correctly")
 		@EnumSource(Brush.class)
+		@DisplayName("Listeners receive each selected brush")
 		void notifyListenersWithEachBrush(Brush brush) {
 			List<Brush> received = new ArrayList<>();
 			brushSelection.addListener(received::add);
@@ -230,7 +231,7 @@ class BrushSelectionTests {
 		}
 
 		@Test
-		@DisplayName("Add null listener and get exception")
+		@DisplayName("Registration rejects a null listener")
 		void addNullListener() {
 			assertThrows(NullPointerException.class, () -> brushSelection.addListener(null));
 		}

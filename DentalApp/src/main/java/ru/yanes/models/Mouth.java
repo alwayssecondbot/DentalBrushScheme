@@ -1,5 +1,7 @@
 package ru.yanes.models;
 
+import lombok.Getter;
+
 import java.util.Arrays;
 
 /**
@@ -10,11 +12,13 @@ import java.util.Arrays;
  */
 public class Mouth {
 	/** An array of all teeth. The order corresponds to the order of drawing on the diagram (see the class description). */
+	@Getter
 	private final Tooth[] teeth;
 	/**
 	 * An array of all spaces between teeth. The length is 2 less than the number of teeth:
 	 * indices 0–14 are the upper jaw, indices 15–29 are the lower jaw.
 	 */
+	@Getter
 	private final Space[] spaces;
 	/** FDI numbers in the order used to draw and index the teeth. */
 	private static final int[] TEETH_POSITION = new int[] {28, 27, 26, 25, 24, 23, 22, 21, 11, 12, 13, 14, 15, 16, 17, 18, 48, 47, 46, 45, 44, 43, 42, 41, 31, 32, 33, 34, 35, 36, 37, 38};
@@ -95,5 +99,9 @@ public class Mouth {
 			space.emptyInnerBrush();
 			space.emptyOuterBrush();
 		});
+	}
+
+	public int[] getTeethPosition() {
+		return Arrays.copyOf(TEETH_POSITION, TEETH_POSITION.length);
 	}
 }
