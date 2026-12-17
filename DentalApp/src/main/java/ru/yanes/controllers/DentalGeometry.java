@@ -1,74 +1,38 @@
 package ru.yanes.controllers;
 
 import ru.yanes.models.Brush;
+import ru.yanes.models.Mouth;
 
 import static ru.yanes.config.DentalGeometryConstants.*;
 
 import java.util.Optional;
 
 /**
- * A utility class with pure geometric functions for hit-testing clicks on the dental scheme.
- * <p>
- * The methods decide whether a click point hits a tooth, a part of a space (inner or outer) or a brush swatch.
- * They do not depend on Swing and do not change any state, so they can be tested without a graphical environment.
- * All sizes and angles are taken from {@link ru.yanes.config.DentalGeometryConstants}.
- * <p>
- * The returned positions are <b>indices</b> in the {@link ru.yanes.models.Mouth} arrays
- * ({@link ru.yanes.models.Mouth#getTooth(int)}, {@link ru.yanes.models.Mouth#getSpace(int)}),
- * not FDI numbers of teeth.
+ * Computes tooth and space centers and hits in dental panel coordinates, and brush swatch
+ * centers and hits in brush panel coordinates. Tooth and space results use the zero-based
+ * indices accepted by {@link ru.yanes.models.Mouth#getTooth(int)} and {@link ru.yanes.models.Mouth#getSpace(int)}.
  */
 public class DentalGeometry {
 
 
 	/**
 	 * Finds the first tooth hit by a click, searching the upper jaw before the lower jaw.
-	 * Each jaw's arc center is offset vertically from the panel center.
+	 * The click radius includes its boundary.
 	 *
 	 * @param mouseX horizontal click coordinate in the panel
 	 * @param mouseY vertical click coordinate in the panel
-	 * @param centerX horizontal coordinate of the panel center
-	 * @param centerY vertical coordinate of the panel center
+	 * @param width dental panel width in pixels
+	 * @param height dental panel height in pixels
 	 * @return the tooth index in {@link ru.yanes.models.Mouth} (0–15 on the upper jaw,
 	 *         16–31 on the lower jaw), or an empty optional if the click misses both jaws
 	 */
-	public static Optional<Integer> checkAllTeethClick(int mouseX, int mouseY, int centerX, int centerY) {
-		Optional<Integer> result = checkOneJawTeethClick(mouseX, mouseY, centerX, centerY - JAW_VERTICAL_OFFSET, true);
-		if (result.isPresent()) {
-			return result;
-		} else {
-			return checkOneJawTeethClick(mouseX, mouseY, centerX, centerY + JAW_VERTICAL_OFFSET, false);
-		}
-	}
+	public static Optional<Integer> checkAllTeethClick(int mouseX, int mouseY, int width, int height) {
 
-	/**
-	 * Checks whether the click hits one of the teeth on the specified jaw.
-	 * <p>
-	 * Teeth are placed on an elliptical arc around the given center, 16 teeth per jaw.
-	 * A click is a hit if its distance to the tooth center is not greater than {@code TOOTH_RADIUS}.
-	 *
-	 * @param mouseX x-coordinate of the click;
-	 * @param mouseY y-coordinate of the click;
-	 * @param centerX x-coordinate of the center of the jaw arc;
-	 * @param centerY y-coordinate of the center of the jaw arc;
-	 * @param isUpperJaw {@code true} for the upper jaw, {@code false} for the lower jaw.
-	 * @return {@code Optional.of(index)} with the tooth index in the {@link ru.yanes.models.Mouth} teeth array
-	 * (0–15 for the upper jaw, 16–31 for the lower jaw) if a tooth was hit, otherwise {@code Optional.empty()}.
-	 */
-	private static Optional<Integer> checkOneJawTeethClick(int mouseX, int mouseY,
-	                              int centerX, int centerY, boolean isUpperJaw) {
-		double startAngle = isUpperJaw ? UPPER_JAW_START_ANGLE : LOWER_JAW_START_ANGLE;
-		double endAngle = isUpperJaw ? UPPER_JAW_END_ANGLE : LOWER_JAW_END_ANGLE;
-		int startPosition = isUpperJaw ? 0 : 16;
-		double angleStep = (endAngle - startAngle) / 15;
+		for (int i = 0; i < Mouth.TEETH_COUNT; ++i) {
+			EntityCenter toothCenter = getToothCenter(width, height, i);
 
-		// 1. Check if the user clicked any Tooth
-		for (int i = 0; i < 16; i++) {
-			double currentAngle = startAngle + angleStep * (double) i;
-			int x = (int) (centerX + JAW_RADIUS_X * Math.cos(currentAngle));
-			int y = (int) (centerY + JAW_RADIUS_Y * Math.sin(currentAngle));
-
-			if (getDistance(mouseX, mouseY, x, y) <= TOOTH_CLICK_RADIUS) {
-				return Optional.of(startPosition + i);
+			if (getDistance(mouseX, mouseY, toothCenter.x(), toothCenter.y()) <= TOOTH_CLICK_RADIUS) {
+				return Optional.of(i);
 			}
 		}
 
@@ -77,67 +41,34 @@ public class DentalGeometry {
 
 	/**
 	 * Locates the inner or outer part of an interdental space, searching the upper jaw first.
-	 * The result depends only on geometry, regardless of brush selection or space availability.
+	 * Each side is tested within an inclusive radius of its rotated triangle centroid,
+	 * regardless of brush selection or space availability.
 	 *
 	 * @param mouseX horizontal click coordinate in the panel
 	 * @param mouseY vertical click coordinate in the panel
-	 * @param centerX horizontal coordinate of the panel center
-	 * @param centerY vertical coordinate of the panel center
+	 * @param width dental panel width in pixels
+	 * @param height dental panel height in pixels
 	 * @return the space index (0–14 on the upper jaw, 15–29 on the lower jaw) and the side hit,
 	 *         or an empty optional if the click misses every space
 	 */
-	public static Optional<SpaceHit> checkAllSpacesHit(int mouseX, int mouseY, int centerX, int centerY) {
-		Optional<SpaceHit> result = checkOneJawSpacesClick(mouseX, mouseY, centerX, centerY - JAW_VERTICAL_OFFSET, true);
-		if (result.isPresent()) {
-			return result;
-		} else {
-			return checkOneJawSpacesClick(mouseX, mouseY, centerX, centerY + JAW_VERTICAL_OFFSET, false);
-		}
-	}
+	public static Optional<SpaceHit> checkAllSpacesHit(int mouseX, int mouseY, int width, int height) {
+		for (int i = 0; i < Mouth.SPACES_COUNT; ++i) {
 
-	/**
-	 * Checks whether the click hits the inner or outer part of one of the spaces on the specified jaw.
-	 * <p>
-	 * Each space lies between two adjacent teeth and consists of two triangles: outer (further from the
-	 * center of the jaw) and inner (closer to the center). A click is a hit if its distance to the center
-	 * of a triangle is not greater than {@code SPACE_RADIUS}. The outer part is checked first.
-	 * <p>
-	 * The method checks geometry only: it does not check whether the space is available
-	 * or whether a brush is selected — this is up to the caller.
-	 *
-	 * @param mouseX x-coordinate of the click;
-	 * @param mouseY y-coordinate of the click;
-	 * @param centerX x-coordinate of the center of the jaw arc;
-	 * @param centerY y-coordinate of the center of the jaw arc;
-	 * @param isUpperJaw {@code true} for the upper jaw, {@code false} for the lower jaw.
-	 * @return {@code Optional.of(}{@link SpaceHit}{@code )} with the space index (0–14 for the upper jaw,
-	 * 15–29 for the lower jaw) and the clicked part if a space was hit, otherwise {@code Optional.empty()}.
-	 */
-	private static Optional<SpaceHit> checkOneJawSpacesClick(int mouseX, int mouseY, int centerX, int centerY, boolean isUpperJaw) {
-		double startAngle = isUpperJaw ? UPPER_JAW_START_ANGLE : LOWER_JAW_START_ANGLE;
-		double endAngle = isUpperJaw ? UPPER_JAW_END_ANGLE : LOWER_JAW_END_ANGLE;
-		int startPosition = isUpperJaw ? 0 : 16;
-		double angleStep = (endAngle - startAngle) / 15;
+			EntityCenter spaceCenter = getSpaceCenter(width, height, i);
 
-		for (int i = 0; i < 15; i++) {
-			double currentAngle = startAngle + angleStep * i;
-			double midAngle = currentAngle + angleStep / 2;
+			double sin = Math.sin(spaceCenter.currentAngle() + Math.PI / 2);
+			double cos = Math.cos(spaceCenter.currentAngle() + Math.PI / 2);
 
-			int midX = (int) (centerX + JAW_RADIUS_X * Math.cos(midAngle));
-			int midY = (int) (centerY + JAW_RADIUS_Y * Math.sin(midAngle));
+			int outerX = (int) Math.round(spaceCenter.x() - OUTER_SPACE_CENTER_Y * sin);
+			int outerY = (int) Math.round(spaceCenter.y() + OUTER_SPACE_CENTER_Y * cos);
 
-			int outerX = (int) Math.round(midX - OUTER_SPACE_CENTER_Y * Math.sin(midAngle + Math.PI / 2));
-			int outerY = (int) Math.round(midY + OUTER_SPACE_CENTER_Y * Math.cos(midAngle + Math.PI / 2));
-
-			int innerX = (int) Math.round(midX - INNER_SPACE_CENTER_Y * Math.sin(midAngle + Math.PI / 2));
-			int innerY = (int) Math.round(midY + INNER_SPACE_CENTER_Y * Math.cos(midAngle + Math.PI / 2));
-
-			int spacePosition = isUpperJaw ? (startPosition + i) : (startPosition + i - 1);
+			int innerX = (int) Math.round(spaceCenter.x() - INNER_SPACE_CENTER_Y * sin);
+			int innerY = (int) Math.round(spaceCenter.y() + INNER_SPACE_CENTER_Y * cos);
 
 			if (getDistance(mouseX, mouseY, outerX, outerY) <= SPACE_CLICK_RADIUS) {
-				return Optional.of(new SpaceHit(spacePosition, false));
+				return Optional.of(new SpaceHit(i, false));
 			} else if (getDistance(mouseX, mouseY, innerX, innerY) <= SPACE_CLICK_RADIUS) {
-				return Optional.of(new SpaceHit(spacePosition, true));
+				return Optional.of(new SpaceHit(i, true));
 			}
 		}
 
@@ -161,10 +92,10 @@ public class DentalGeometry {
 
 		for (Brush brush : Brush.values()) {
 
-			BrushCenter brushCenter = getBrushCircleCenter(width, height, brush);
+			EntityCenter entityCenter = getBrushCircleCenter(width, height, brush);
 
 			//If x,y of mouse in brush
-			if (getDistance(brushCenter.x(), brushCenter.y(), mouseX, mouseY) <= (double) BRUSH_DIAMETER / 2) {
+			if (getDistance(entityCenter.x(), entityCenter.y(), mouseX, mouseY) <= (double) BRUSH_DIAMETER / 2) {
 				return Optional.of(brush);
 			}
 
@@ -190,13 +121,82 @@ public class DentalGeometry {
 	 * @param width width of the brush panel;
 	 * @param height height of the brush panel;
 	 * @param brush the brush whose circle center is calculated; must not be {@code null}.
-	 * @return the {@link BrushCenter} with the coordinates of the circle center inside the panel.
+	 * @return the {@link EntityCenter} with the coordinates of the circle center inside the panel.
 	 * @throws NullPointerException if {@code brush} is {@code null}.
 	 */
-	public static BrushCenter getBrushCircleCenter(int width, int height, Brush brush) {
+	public static EntityCenter getBrushCircleCenter(int width, int height, Brush brush) {
 		int x = width / 2;
 		int y = height / (Brush.values().length + 1) * (brush.ordinal() + 1);
-		return new BrushCenter(x, y);
+		return new EntityCenter(x, y);
+	}
+
+
+	/**
+	 * Locates the point on the jaw ellipse at the indexed tooth.
+	 *
+	 * @param width dental panel width in pixels
+	 * @param height dental panel height in pixels
+	 * @param index zero-based tooth index in drawing order, upper jaw first
+	 * @return the panel coordinates and jaw arc angle in radians
+	 * @throws IndexOutOfBoundsException if the index is outside the tooth array
+	 */
+	public static EntityCenter getToothCenter(int width, int height, int index) {
+		if (index < Mouth.TEETH_COUNT && index >= 0) {
+			return getJawEntityCenter(width, height, index);
+		} else throw(new IndexOutOfBoundsException(index));
+	}
+
+	/**
+	 * Locates the point on the jaw ellipse halfway in angle between two neighboring teeth.
+	 *
+	 * @param width dental panel width in pixels
+	 * @param height dental panel height in pixels
+	 * @param index zero-based space index in drawing order, upper jaw first
+	 * @return the panel coordinates and jaw arc angle in radians
+	 * @throws IndexOutOfBoundsException if the index is outside the space array
+	 */
+	public static EntityCenter getSpaceCenter(int width, int height, int index) {
+		if (index < Mouth.SPACES_COUNT && index >= 0) {
+			return getJawEntityCenter(width, height,
+					index < Mouth.SPACES_PER_JAW ? index + 0.5 : index + 1.5);
+		} else throw(new IndexOutOfBoundsException(index));
+	}
+
+	private static EntityCenter getJawEntityCenter(int width, int height, double index) {
+		double currentAngle;
+		int centerX = width / 2;
+		int centerY;
+
+		if (index >= 0 && index < Mouth.TEETH_PER_JAW) {
+			double angleStep = getAngleStep(UPPER_JAW_START_ANGLE, UPPER_JAW_END_ANGLE);
+
+			currentAngle = UPPER_JAW_START_ANGLE + angleStep * index;
+			centerY = height / 2 - JAW_VERTICAL_OFFSET;
+		} else {
+			double angleStep = getAngleStep(LOWER_JAW_START_ANGLE, LOWER_JAW_END_ANGLE);
+
+			currentAngle = LOWER_JAW_START_ANGLE +  angleStep * (index % Mouth.TEETH_PER_JAW);
+			centerY = height / 2 + JAW_VERTICAL_OFFSET;
+		}
+
+
+
+		int x = getX(centerX, currentAngle);
+		int y = getY(centerY, currentAngle);
+
+		return new EntityCenter(x, y, currentAngle);
+	}
+
+	private static double getAngleStep(double startAngle, double endAngle) {
+		return (endAngle - startAngle) / (Mouth.TEETH_PER_JAW - 1);
+	}
+
+	private static int getX(int center, double angle) {
+		return (int) (center + (JAW_RADIUS_X * Math.cos(angle)));
+	}
+
+	private static int getY(int center, double angle) {
+		return (int) (center + (JAW_RADIUS_Y * Math.sin(angle)));
 	}
 
 	/**

@@ -22,13 +22,9 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
- * Unit tests for {@link UITheme}.
- * <p>
- * The tests check that the default theme is complete, that the compact constructor rejects
- * {@code null} components, and that the derived colors are calculated from the base ones.
- * <p>
- * Themes with changed components are created with {@code UITheme.DEFAULT.toBuilder()}:
- * a copy of the default theme where only the components under test are replaced.
+ * Checks default components, rejection of null values and colors derived from the theme.
+ *
+ * @see UITheme
  */
 class UIThemeTests {
 
@@ -104,6 +100,7 @@ class UIThemeTests {
 
 		@ParameterizedTest(name = "DEFAULT component {0} is not null")
 		@MethodSource("ru.yanes.config.UIThemeTests#componentNames")
+		@DisplayName("The default theme supplies every component")
 		void defaultComponentIsNotNull(String componentName) throws ReflectiveOperationException {
 			Object value = UITheme.class.getMethod(componentName).invoke(UITheme.DEFAULT);
 			assertNotNull(value, () -> "DEFAULT." + componentName + " is null");
@@ -137,6 +134,7 @@ class UIThemeTests {
 
 		@ParameterizedTest(name = "null {0} throws NullPointerException with the component name")
 		@MethodSource("ru.yanes.config.UIThemeTests#nullComponentCases")
+		@DisplayName("The theme rejects null components")
 		void nullComponentThrows(String componentName, UnaryOperator<UITheme.UIThemeBuilder> modification) {
 			UITheme.UIThemeBuilder builder = modification.apply(UITheme.DEFAULT.toBuilder());
 

@@ -14,8 +14,7 @@ import static ru.yanes.config.UIConstants.TOOL_PANEL_PREFERRED_HEIGHT;
 import static ru.yanes.config.UIConstants.TOOL_PANEL_PREFERRED_WIDTH;
 
 /**
- * A toolbar containing action buttons (for example, printing a diagram).
- * Located at the top of the window.
+ * Toolbar that opens the system print dialog for the supplied {@link DentalPanel}.
  */
 public class ToolPanel extends JPanel {
 	/**
@@ -26,7 +25,7 @@ public class ToolPanel extends JPanel {
 	 * Logger engine.
 	 */
 	private final Logger log = LoggerFactory.getLogger(ToolPanel.class);
-	/** Font which is used for the tool buttons. */
+	/** Supplies the toolbar background and button font family. */
 	private final UITheme theme;
 
 	/**
@@ -35,8 +34,7 @@ public class ToolPanel extends JPanel {
 	 * and {@link ru.yanes.config.UIConstants#TOOL_PANEL_PREFERRED_HEIGHT}.
 	 *
 	 * @param dentalPanel the {@link DentalPanel} panel to print;
-	 * @param background background color of the panel;
-	 * @param font font family name of the panel.
+	 * @param theme toolbar background and button font family.
 	 */
 	public ToolPanel(DentalPanel dentalPanel, UITheme theme) {
 		this.frameToPrint = dentalPanel;

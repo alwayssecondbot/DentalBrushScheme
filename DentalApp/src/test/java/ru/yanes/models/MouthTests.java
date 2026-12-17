@@ -12,10 +12,9 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
- * Unit tests for {@link Mouth}.
- * <p>
- * Checks the number and order of teeth, the connectivity of spaces (including the skipped
- * transition between the jaws), index validation and {@link Mouth#resetAll()}.
+ * Verifies jaw ordering, connectivity, indexed access and the state produced by resetAll().
+ *
+ * @see Mouth
  */
 class MouthTests {
 

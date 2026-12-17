@@ -1,367 +1,130 @@
 package ru.yanes.controllers;
 
 import org.junit.jupiter.api.DisplayName;
-import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.EnumSource;
+import org.junit.jupiter.params.provider.ValueSource;
 import ru.yanes.models.Brush;
 
-import java.util.Arrays;
-import java.util.List;
 import java.util.Optional;
-import java.util.stream.IntStream;
 
-import static org.assertj.core.api.Assertions.assertThat;
 import static org.junit.jupiter.api.Assertions.*;
 import static ru.yanes.config.DentalGeometryConstants.*;
 
-/**
- * Unit tests for {@link DentalGeometry}.
- * <p>
- * The methods under test are pure geometry functions: given a click point and a panel
- * center, they decide whether the click hit a tooth, a space (inner/outer) or a
- * brush swatch. To click exactly on target, these tests recompute the same pixel
- * positions the production code computes (same formulas from
- * {@code DentalGeometryConstants}), then verify hit/miss behavior and the returned
- * indices/records, rather than guessing coordinates.
- * <p>
- * Note: because the helpers repeat the production formulas, these tests protect against
- * accidental changes of the hit-testing logic, but do not prove that the formulas themselves are correct.
- */
+/** Verifies jaw layout, panel-relative coordinates and the inclusive boundaries of click targets. */
 class DentalGeometryTests {
+	private static final int WIDTH = 1200;
+	private static final int HEIGHT = 1000;
 
-	/** Large enough panel so that brush swatches (BRUSH_DIAMETER = 70) don't overlap: */
-	/** spacing = height / (brushCount + 1) = 800 / 8 = 100. */
-	private static final int WIDTH = 400;
-	private static final int HEIGHT = 800;
-
-	/** X-coordinate of the panel center used in dental hit tests. */
-	private static final int CENTER_X = 0;
-	/** Y-coordinate of the panel center used in dental hit tests. */
-	private static final int CENTER_Y = 0;
-	private static final int SHIFT_X = 600;
-	private static final int SHIFT_Y = 500;
-
-	// ---- helpers that mirror DentalGeometry's private formulas ----
-
-	/**
-	 * Angle between two adjacent teeth on the given jaw.
-	 *
-	 * @param isUpperJaw {@code true} for the upper jaw, {@code false} for the lower jaw.
-	 * @return the angle step in radians.
-	 */
-	private static double angleStep(boolean isUpperJaw) {
-		double startAngle = isUpperJaw ? UPPER_JAW_START_ANGLE : LOWER_JAW_START_ANGLE;
-		double endAngle = isUpperJaw ? UPPER_JAW_END_ANGLE : LOWER_JAW_END_ANGLE;
-		return (endAngle - startAngle) / 15;
+	@ParameterizedTest
+	@CsvSource({
+			"0, 254, 392, 1.05", "7, 567, 31, 1.47", "15, 945, 392, 1.95",
+			"16, 254, 607, 0.95", "24, 632, 968, 0.47", "31, 945, 607, 0.05"
+	})
+	@DisplayName("Each tooth lies on its jaw arc")
+	void locatesToothOnItsJaw(int index, int x, int y, double angleInPi) {
+		assertCenter(DentalGeometry.getToothCenter(WIDTH, HEIGHT, index), x, y, angleInPi);
+		assertEquals(Optional.of(index), DentalGeometry.checkAllTeethClick(x, y, WIDTH, HEIGHT));
 	}
 
-	/**
-	 * Start angle of the arc of the given jaw.
-	 *
-	 * @param isUpperJaw {@code true} for the upper jaw, {@code false} for the lower jaw.
-	 * @return the start angle in radians.
-	 */
-	private static double startAngle(boolean isUpperJaw) {
-		return isUpperJaw ? UPPER_JAW_START_ANGLE : LOWER_JAW_START_ANGLE;
+	@ParameterizedTest
+	@CsvSource({
+			"0, 260, 353, 1.08", "14, 939, 353, 1.92",
+			"15, 260, 646, 0.92", "29, 939, 646, 0.08"
+	})
+	@DisplayName("Each space lies between neighboring teeth")
+	void locatesSpaceBetweenNeighborsOnSameJaw(int index, int x, int y, double angleInPi) {
+		assertCenter(DentalGeometry.getSpaceCenter(WIDTH, HEIGHT, index), x, y, angleInPi);
 	}
 
-	private static int jawCenterY(boolean isUpperJaw) {
-		return isUpperJaw ? CENTER_Y - JAW_VERTICAL_OFFSET : CENTER_Y + JAW_VERTICAL_OFFSET;
+	private static void assertCenter(EntityCenter center, int x, int y, double angleInPi) {
+		assertAll(
+				() -> assertEquals(x, center.x()),
+				() -> assertEquals(y, center.y()),
+				() -> assertEquals(angleInPi * Math.PI, center.currentAngle(), 1e-12)
+		);
 	}
 
-	/** Pixel of tooth #i (0-15) on the given jaw, as computed by {@code checkAllTeethClick}. */
-	private static int[] toothPixel(boolean isUpperJaw, int i) {
-		double angle = startAngle(isUpperJaw) + angleStep(isUpperJaw) * i;
-		int x = (int) (CENTER_X + JAW_RADIUS_X * Math.cos(angle));
-		int y = (int) (jawCenterY(isUpperJaw) + JAW_RADIUS_Y * Math.sin(angle));
-		return new int[]{x, y};
+	@Test
+	@DisplayName("Resizing moves centers and click targets together")
+	void resizingTranslatesCentersAndClickTargets() {
+		int width = WIDTH + 201;
+		int height = HEIGHT + 101;
+		assertCenter(DentalGeometry.getToothCenter(width, height, 7), 667, 81, 1.47);
+		assertCenter(DentalGeometry.getSpaceCenter(width, height, 15), 360, 696, 0.92);
+		assertEquals(Optional.of(7), DentalGeometry.checkAllTeethClick(667, 81, width, height));
+		assertEquals(Optional.of(new SpaceHit(15, true)), DentalGeometry.checkAllSpacesHit(395, 687, width, height));
 	}
 
-	/** Mid-angle between tooth i and tooth i+1, as computed by {@code checkAllSpacesHit}. */
-	private static double spaceMidAngle(boolean isUpperJaw, int i) {
-		double currentAngle = startAngle(isUpperJaw) + angleStep(isUpperJaw) * i;
-		return currentAngle + angleStep(isUpperJaw) / 2;
+	@ParameterizedTest
+	@ValueSource(ints = {-1, 32})
+	@DisplayName("Invalid tooth indices are rejected")
+	void rejectsInvalidToothIndex(int index) {
+		assertThrows(IndexOutOfBoundsException.class, () -> DentalGeometry.getToothCenter(WIDTH, HEIGHT, index));
 	}
 
-	/**
-	 * Pixel of the center of a space triangle, rotated the same way as in {@code checkAllSpacesHit}.
-	 *
-	 * @param isUpperJaw {@code true} for the upper jaw, {@code false} for the lower jaw;
-	 * @param i index of the space on the jaw (0-14);
-	 * @param localOffset local y-coordinate of the triangle center ({@code LOCAL_OUTER_Y} or {@code LOCAL_INNER_Y}).
-	 * @return the pixel as {@code [x, y]}.
-	 */
-	private static int[] spacePixel(boolean isUpperJaw, int i, double localOffset) {
-		double midAngle = spaceMidAngle(isUpperJaw, i);
-		int midX = (int) (CENTER_X + JAW_RADIUS_X * Math.cos(midAngle));
-		int midY = (int) (jawCenterY(isUpperJaw) + JAW_RADIUS_Y * Math.sin(midAngle));
-		int x = (int) Math.round(midX - localOffset * Math.sin(midAngle + Math.PI / 2));
-		int y = (int) Math.round(midY + localOffset * Math.cos(midAngle + Math.PI / 2));
-		return new int[]{x, y};
+	@ParameterizedTest
+	@ValueSource(ints = {-1, 30})
+	@DisplayName("Invalid space indices are rejected")
+	void rejectsInvalidSpaceIndex(int index) {
+		assertThrows(IndexOutOfBoundsException.class, () -> DentalGeometry.getSpaceCenter(WIDTH, HEIGHT, index));
 	}
 
-	/** Pixel of the center of the outer triangle of space #i (0-14) on the given jaw. */
-	private static int[] outerSpacePixel(boolean isUpperJaw, int i) {
-		return spacePixel(isUpperJaw, i, OUTER_SPACE_CENTER_Y);
+	@Test
+	@DisplayName("Tooth clicks include the radius boundary")
+	void toothHitIncludesRadiusBoundary() {
+		int edgeX = 254 - TOOTH_CLICK_RADIUS;
+		assertEquals(Optional.of(0), DentalGeometry.checkAllTeethClick(edgeX, 392, WIDTH, HEIGHT));
+		assertTrue(DentalGeometry.checkAllTeethClick(edgeX - 1, 392, WIDTH, HEIGHT).isEmpty());
 	}
 
-	/** Pixel of the center of the inner triangle of space #i (0-14) on the given jaw. */
-	private static int[] innerSpacePixel(boolean isUpperJaw, int i) {
-		return spacePixel(isUpperJaw, i, INNER_SPACE_CENTER_Y);
+	@ParameterizedTest
+	@CsvSource({
+			"0, false, 225, 344", "0, true, 295, 362",
+			"14, true, 904, 362", "15, false, 225, 655",
+			"29, true, 904, 637", "29, false, 974, 655"
+	})
+	@DisplayName("Clicks identify the space and its side")
+	void identifiesSideOfSpace(int index, boolean inner, int x, int y) {
+		assertEquals(Optional.of(new SpaceHit(index, inner)), DentalGeometry.checkAllSpacesHit(x, y, WIDTH, HEIGHT));
 	}
 
-	// ============================================================
-	// checkAllTeethClick
-	// ============================================================
-
-	@Nested
-	@DisplayName("checkAllTeethClick()")
-	class CheckAllTeethClick {
-
-		@ParameterizedTest(name = "Moving the panel preserves tooth index {1}")
-		@CsvSource({"true, 4", "false, 20"})
-		void translatedClickHitsSameTooth(boolean upperJaw, int expectedIndex) {
-			int[] point = toothPixel(upperJaw, 4);
-			assertEquals(Optional.of(expectedIndex), DentalGeometry.checkAllTeethClick(
-					point[0] + SHIFT_X, point[1] + SHIFT_Y, CENTER_X + SHIFT_X, CENTER_Y + SHIFT_Y));
-		}
-
-		@Test
-		@DisplayName("Click at the exact tooth center on the upper jaw returns its index")
-		void hitsFirstUpperTooth() {
-			int[] p = toothPixel(true, 0);
-			assertEquals(Optional.of(0),
-					DentalGeometry.checkAllTeethClick(p[0], p[1], CENTER_X, CENTER_Y));
-		}
-
-		@Test
-		@DisplayName("Click at the last upper-jaw tooth (index 15) returns position 15")
-		void hitsLastUpperTooth() {
-			int[] p = toothPixel(true, 15);
-			assertEquals(Optional.of(15),
-					DentalGeometry.checkAllTeethClick(p[0], p[1], CENTER_X, CENTER_Y));
-		}
-
-		@Test
-		@DisplayName("Lower jaw positions are offset by 16")
-		void lowerJawPositionsAreOffset() {
-			int[] first = toothPixel(false, 0);
-			int[] last = toothPixel(false, 15);
-
-			assertEquals(Optional.of(16),
-					DentalGeometry.checkAllTeethClick(first[0], first[1], CENTER_X, CENTER_Y));
-			assertEquals(Optional.of(31),
-					DentalGeometry.checkAllTeethClick(last[0], last[1], CENTER_X, CENTER_Y));
-		}
-
-		@Test
-		@DisplayName("A click exactly TOOTH_CLICK_RADIUS away from the center still counts as a hit")
-		void boundaryDistanceIsAHit() {
-			int[] p = toothPixel(true, 7);
-			assertEquals(Optional.of(7),
-					DentalGeometry.checkAllTeethClick(p[0] + TOOTH_CLICK_RADIUS, p[1], CENTER_X, CENTER_Y));
-		}
-
-		@Test
-		@DisplayName("A click just past TOOTH_CLICK_RADIUS is a miss")
-		void justPastBoundaryIsAMiss() {
-			int[] p = toothPixel(true, 7);
-			assertEquals(Optional.empty(),
-					DentalGeometry.checkAllTeethClick(p[0] + TOOTH_CLICK_RADIUS + 1, p[1], CENTER_X, CENTER_Y));
-		}
-
-		@Test
-		@DisplayName("A click far from any tooth returns empty")
-		void farClickIsAMiss() {
-			assertEquals(Optional.empty(),
-					DentalGeometry.checkAllTeethClick(100_000, 100_000, CENTER_X, CENTER_Y));
-		}
+	@Test
+	@DisplayName("Space clicks include the radius around the triangle center")
+	void spaceHitIncludesRadiusAroundTriangleCentroid() {
+		int edgeX = 225 - SPACE_CLICK_RADIUS;
+		assertEquals(Optional.of(new SpaceHit(0, false)), DentalGeometry.checkAllSpacesHit(edgeX, 344, WIDTH, HEIGHT));
+		assertTrue(DentalGeometry.checkAllSpacesHit(edgeX - 1, 344, WIDTH, HEIGHT).isEmpty());
 	}
 
-	// ============================================================
-	// checkAllSpacesHit
-	// ============================================================
-
-	@Nested
-	@DisplayName("checkAllSpacesHit()")
-	class CheckAllSpacesHit {
-
-		@Test
-		@DisplayName("Clicking the outer zone of the first upper space returns SpaceHit(0, isInner=false)")
-		void hitsOuterZoneOfFirstUpperSpace() {
-			int[] p = outerSpacePixel(true, 0);
-			assertEquals(Optional.of(new SpaceHit(0, false)),
-					DentalGeometry.checkAllSpacesHit(p[0], p[1], CENTER_X, CENTER_Y));
-		}
-
-		@Test
-		@DisplayName("Clicking the inner zone of the first upper space returns SpaceHit(0, isInner=true)")
-		void hitsInnerZoneOfFirstUpperSpace() {
-			int[] p = innerSpacePixel(true, 0);
-			assertEquals(Optional.of(new SpaceHit(0, true)),
-					DentalGeometry.checkAllSpacesHit(p[0], p[1], CENTER_X, CENTER_Y));
-		}
-
-		@Test
-		@DisplayName("Last upper space (index 14) resolves to position 14")
-		void lastUpperSpaceResolvesCorrectly() {
-			int[] p = outerSpacePixel(true, 14);
-			assertEquals(Optional.of(new SpaceHit(14, false)),
-					DentalGeometry.checkAllSpacesHit(p[0], p[1], CENTER_X, CENTER_Y));
-		}
-
-		@Test
-		@DisplayName("Lower-jaw space positions are shifted (position = 15 + i)")
-		void lowerJawSpacePositionsAreShifted() {
-			int[] first = outerSpacePixel(false, 0);
-			int[] last = outerSpacePixel(false, 14);
-
-			assertEquals(Optional.of(new SpaceHit(15, false)),
-					DentalGeometry.checkAllSpacesHit(first[0], first[1], CENTER_X, CENTER_Y));
-			assertEquals(Optional.of(new SpaceHit(29, false)),
-					DentalGeometry.checkAllSpacesHit(last[0], last[1], CENTER_X, CENTER_Y));
-		}
-
-		@Test
-		@DisplayName("A click exactly SPACE_CLICK_RADIUS away from the outer zone still counts as a hit")
-		void boundaryDistanceIsAHit() {
-			int[] p = outerSpacePixel(true, 5);
-			assertEquals(Optional.of(new SpaceHit(5, false)),
-					DentalGeometry.checkAllSpacesHit(p[0] + SPACE_CLICK_RADIUS, p[1], CENTER_X, CENTER_Y));
-		}
-
-		@Test
-		@DisplayName("A click just past SPACE_CLICK_RADIUS is a miss")
-		void justPastBoundaryIsAMiss() {
-			int[] p = outerSpacePixel(true, 5);
-			assertEquals(Optional.empty(),
-					DentalGeometry.checkAllSpacesHit(p[0] + SPACE_CLICK_RADIUS + 1, p[1], CENTER_X, CENTER_Y));
-		}
-
-		@ParameterizedTest(name = "Moving the panel preserves the inner side of space {1}")
-		@CsvSource({"true, 4", "false, 19"})
-		void translatedClickHitsSameSpaceSide(boolean upperJaw, int expectedIndex) {
-			int[] point = innerSpacePixel(upperJaw, 4);
-			assertEquals(Optional.of(new SpaceHit(expectedIndex, true)), DentalGeometry.checkAllSpacesHit(
-					point[0] + SHIFT_X, point[1] + SHIFT_Y, CENTER_X + SHIFT_X, CENTER_Y + SHIFT_Y));
-		}
-
-		@Test
-		@DisplayName("A click far from any space returns empty")
-		void farClickIsAMiss() {
-			assertEquals(Optional.empty(),
-					DentalGeometry.checkAllSpacesHit(100_000, 100_000, CENTER_X, CENTER_Y));
-		}
+	@ParameterizedTest
+	@CsvSource({"XXS, 100", "XS, 200", "S, 300", "M, 400", "L, 500", "XL, 600", "XXL, 700"})
+	@DisplayName("Each swatch center selects its brush")
+	void locatesAndHitsEachBrush(Brush brush, int y) {
+		assertEquals(new EntityCenter(200, y, 0), DentalGeometry.getBrushCircleCenter(401, 807, brush));
+		assertEquals(Optional.of(brush), DentalGeometry.checkBrushClick(200, y, 401, 807));
 	}
 
-	// ============================================================
-	// checkBrushClick
-	// ============================================================
-
-	@Nested
-	@DisplayName("checkBrushClick()")
-	class CheckBrushClick {
-
-		@Test
-		@DisplayName("A click exactly BRUSH_DIAMETER/2 away from a swatch center still counts as a hit")
-		void boundaryDistanceIsAHit() {
-			Brush brush = Brush.L;
-			BrushCenter brushCenter = DentalGeometry.getBrushCircleCenter(WIDTH, HEIGHT, brush);
-			assertEquals(Optional.of(brush),
-					DentalGeometry.checkBrushClick(brushCenter.x(), brushCenter.y() + BRUSH_DIAMETER / 2, WIDTH, HEIGHT));
-		}
-
-		@Test
-		@DisplayName("A click just past BRUSH_DIAMETER/2 is a miss")
-		void justPastBoundaryIsAMiss() {
-			BrushCenter brushCenter = DentalGeometry.getBrushCircleCenter(WIDTH, HEIGHT, Brush.L);
-			assertEquals(Optional.empty(),
-					DentalGeometry.checkBrushClick(brushCenter.x(), brushCenter.y() + BRUSH_DIAMETER / 2 + 1, WIDTH, HEIGHT));
-		}
-
-		@Test
-		@DisplayName("A click far from every swatch returns empty")
-		void farClickIsAMiss() {
-			assertEquals(Optional.empty(),
-					DentalGeometry.checkBrushClick(100_000, 100_000, WIDTH, HEIGHT));
-		}
+	@ParameterizedTest
+	@EnumSource(Brush.class)
+	@DisplayName("Very short panels collapse swatch spacing")
+	void tinyPanelCollapsesBrushSpacing(Brush brush) {
+		assertEquals(new EntityCenter(0, 0, 0), DentalGeometry.getBrushCircleCenter(1, 7, brush));
 	}
 
-	@Nested
-	@DisplayName("getBrushCircleCenter()")
-	class GetBrushCircleCenter {
+	@Test
+	@DisplayName("Swatch clicks include the circle edge")
+	void brushHitIncludesCircleBoundary() {
+		int edgeX = 200 + BRUSH_DIAMETER / 2;
+		assertEquals(Optional.of(Brush.M), DentalGeometry.checkBrushClick(edgeX, 400, 400, 800));
+		assertTrue(DentalGeometry.checkBrushClick(edgeX + 1, 400, 400, 800).isEmpty());
+	}
 
-		@Test
-		@DisplayName("Anchor points of first and last circles")
-		void firstAndLastCircles() {
-			BrushCenter firstCircleExpected = new BrushCenter(200, 100);
-			BrushCenter firstCircleActual = DentalGeometry.getBrushCircleCenter(WIDTH, HEIGHT, Brush.values()[0]);
-
-			Brush lastBrush = Brush.values()[Brush.values().length - 1];
-			BrushCenter lastCircleExpected = new BrushCenter(200, 700);
-			BrushCenter lastCircleActual = DentalGeometry.getBrushCircleCenter(WIDTH, HEIGHT, lastBrush);
-
-			assertAll(
-					() -> assertEquals(firstCircleExpected, firstCircleActual),
-					() -> assertEquals(lastCircleExpected, lastCircleActual)
-			);
-		}
-
-		@ParameterizedTest(name = "Brush {0} circle has the same x as other")
-		@EnumSource(Brush.class)
-		void eachCircleHasTheSameX(Brush brush) {
-			assertEquals(WIDTH / 2, DentalGeometry.getBrushCircleCenter(WIDTH, HEIGHT, brush).x());
-		}
-
-		@Test
-		@DisplayName("Y scale with bigger brush")
-		void yScaleWithBrush() {
-			List<Integer> list = Arrays.stream(Brush.values()).map(brush -> DentalGeometry.getBrushCircleCenter(WIDTH, HEIGHT, brush).y())
-					.toList();
-
-			assertThat(list).isSorted().doesNotHaveDuplicates();
-
-		}
-
-		@Test
-		@DisplayName("Distance between brushes is equal 100")
-		void distanceBetweenBrushes() {
-			List<Integer> list = Arrays.stream(Brush.values()).map(brush -> DentalGeometry.getBrushCircleCenter(WIDTH, HEIGHT, brush).y())
-					.toList();
-			List<Integer> gaps = IntStream.range(0, list.size() - 1).map(i -> list.get(i + 1) - list.get(i)).boxed().toList();
-
-			assertThat(gaps).hasSize(list.size() - 1).allSatisfy(gap -> assertThat(gap).isEqualTo(100));
-		}
-
-		@ParameterizedTest(name = "Brush {0} circle inside panel")
-		@EnumSource(Brush.class)
-		void brushInsidePanel(Brush brush) {
-			int y = DentalGeometry.getBrushCircleCenter(WIDTH, HEIGHT, brush).y();
-			assertAll(
-					() -> assertTrue(() -> y - BRUSH_DIAMETER / 2 >= 0),
-					() -> assertTrue(() -> y + BRUSH_DIAMETER / 2 <= HEIGHT)
-			);
-		}
-
-		@Test
-		@DisplayName("Brush circles don't cover each other")
-		void brushCirclesDontCoverEachOther() {
-			List<Integer> list = Arrays.stream(Brush.values()).map(brush -> DentalGeometry.getBrushCircleCenter(WIDTH, HEIGHT, brush).y())
-					.toList();
-
-			List<Integer> gaps = IntStream.range(0, list.size() - 1).map(i -> list.get(i + 1) - list.get(i)).boxed().toList();
-
-			assertThat(gaps).hasSize(list.size() - 1).allSatisfy(gap -> assertThat(gap).isGreaterThanOrEqualTo(BRUSH_DIAMETER));
-		}
-
-		@ParameterizedTest(name = "Brush {0} returns when it's clicked")
-		@EnumSource(Brush.class)
-		void brushReturnsWhenItIsClicked(Brush brush) {
-			BrushCenter brushExpected = DentalGeometry.getBrushCircleCenter(WIDTH, HEIGHT, brush);
-			assertEquals(Optional.of(brush), DentalGeometry.checkBrushClick(brushExpected.x(), brushExpected.y(), WIDTH, HEIGHT));
-		}
+	@Test
+	@DisplayName("Swatch lookup rejects a null brush")
+	void rejectsNullBrush() {
+		assertThrows(NullPointerException.class, () -> DentalGeometry.getBrushCircleCenter(WIDTH, HEIGHT, null));
 	}
 }

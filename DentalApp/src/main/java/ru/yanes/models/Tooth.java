@@ -3,16 +3,8 @@ package ru.yanes.models;
 import lombok.Data;
 
 /**
- * A class representing a tooth in a dental schema.
- * <p>
- * Stores the tooth's FDI position number and its current availability.
- * A tooth's availability determines whether it can be modified (e.g., selected or
- * used in toothbrush assignment). By default, most teeth are available,
- * except the four wisdom teeth (positions 18, 28, 38, 48), which
- * are initially unavailable.
- * <p>
- * Lombok's {@code @Data} annotation automatically generates getters and setters
- * for non-final fields, as well as the {@code equals()}, {@code hashCode()}, and {@code toString()} methods.
+ * A tooth identified by its FDI number. Availability can be toggled and contributes to the
+ * availability of adjacent spaces. Wisdom teeth (18, 28, 38 and 48) start unavailable.
  */
 @Data
 public class Tooth {

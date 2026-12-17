@@ -12,10 +12,9 @@ import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
- * Unit tests for {@link Tooth}.
- * <p>
- * Placed in the same package ({@code ru.yanes.models}) because the
- * {@link Tooth} constructor is package-private.
+ * Checks initial wisdom tooth availability, changes in availability and value equality.
+ *
+ * @see Tooth
  */
 class ToothTests {
 
@@ -25,6 +24,7 @@ class ToothTests {
 
 		@ParameterizedTest(name = "position {0} is unavailable")
 		@ValueSource(ints = {18, 28, 38, 48})
+		@DisplayName("Wisdom teeth start unavailable")
 		void wisdomTeethAreUnavailableOnCreation(int position) {
 			Tooth tooth = new Tooth(position);
 			assertFalse(tooth.isAvailable(), "Wisdom tooth " + position + " should be unavailable");
@@ -40,6 +40,7 @@ class ToothTests {
 				21, 22, 23, 24, 25, 26, 27,
 				31, 32, 33, 34, 35, 36, 37,
 				41, 42, 43, 44, 45, 46, 47})
+		@DisplayName("Other teeth start available")
 		void regularTeethAreAvailableOnCreation(int position) {
 			Tooth tooth = new Tooth(position);
 			assertTrue(tooth.isAvailable(), "Tooth " + position + " should be available");

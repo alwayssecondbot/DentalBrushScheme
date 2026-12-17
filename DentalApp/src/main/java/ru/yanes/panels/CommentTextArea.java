@@ -8,23 +8,16 @@ import java.awt.*;
 import static ru.yanes.config.DentalGeometryConstants.COMMENT_AREA_BORDER_THICKNESS;
 
 /**
- * A text area for a comment with a fixed number of rows and columns.
- * <p>
- * The area has a rounded border, a semi-transparent background (opaque = false), and displays
- * horizontal lines visually separating lines. Text input is limited by the number of
- * characters and lines using {@link TextLimitDocumentFilter}, which is set
- * on the document of this area.
- * <p>
- * The class inherits {@link JTextArea} and overrides the {@link #paintComponent(Graphics)} method
- * to draw line borders, and also uses the inner {@link RoundBorder} class
- * to create a rounded border.
+ * Ruled comment field with a rounded border. The row and column counts determine its
+ * preferred size and total character budget. {@link TextLimitDocumentFilter} also limits
+ * the number of explicitly separated lines.
  */
 public class CommentTextArea extends JTextArea {
 	/** Border corner radius in pixels. */
 	private final int borderRadius = 20;
 	/** Maximum number of lines allowed in a text area. */
 	private final int rowLimit;
-	/** Maximum allowed number of columns (characters per line). */
+	/** Preferred column count used to calculate the total character budget. */
 	private final int colLimit;
 	/** Text area background color. */
 	private Color background;
@@ -39,7 +32,7 @@ public class CommentTextArea extends JTextArea {
 	 * of rows to {@code rowLimit}.
 	 *
 	 * @param rows number of rows (limit);
-	 * @param columns number of columns (character limit per line);
+	 * @param columns preferred column count used with rows to calculate the total character limit;
 	 * @param font text font;
 	 * @param background area background color.
 	 */

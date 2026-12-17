@@ -8,7 +8,7 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.EnumSource;
 import ru.yanes.config.UITheme;
 import ru.yanes.controllers.DentalGeometry;
-import ru.yanes.controllers.BrushCenter;
+import ru.yanes.controllers.EntityCenter;
 import ru.yanes.models.Brush;
 import ru.yanes.state.BrushSelection;
 
@@ -21,22 +21,9 @@ import static org.junit.jupiter.api.Assertions.*;
 import static ru.yanes.config.DentalGeometryConstants.*;
 
 /**
- * Tests for {@link BrushPanel}: selecting and deselecting brushes by mouse clicks, and rendering of the panel.
- * <p>
- * The panel is created without a window, so the tests run in headless mode. Because of that,
- * the panel gets its real size explicitly with {@link BrushPanel#setSize(int, int)}: the preferred size
- * is only a hint for a layout manager, and without a window the actual size would stay 0×0.
- * <p>
- * Clicks are simulated with {@link MouseEvent#MOUSE_PRESSED} events sent through
- * {@link BrushPanel#dispatchEvent(java.awt.AWTEvent)}, so the real mouse listener of the panel is tested.
- * Click coordinates are taken from {@link DentalGeometry#getBrushCircleCenter(int, int, Brush)}.
- * The result is checked through the shared {@link BrushSelection}.
- * <p>
- * Rendering is checked by painting the panel into a {@link BufferedImage} and reading colors of single pixels.
- * The points are chosen far from the edges of the shapes, because antialiasing mixes colors on the edges.
- * Expected colors are taken from the theme of the panel, not hardcoded. The tests with {@link #CONTRAST_THEME}
- * prove that the panel really uses the colors of its theme: with {@link UITheme#DEFAULT} a hardcoded color
- * equal to the default one could not be distinguished from a color taken from the theme.
+ * Exercises palette mouse events and verifies rendered selection and theme colors.
+ *
+ * @see BrushPanel
  */
 class BrushPanelTests {
 	/** Shared selection state passed to the panel; the panel subscribes to it on creation. Created before each test. */
@@ -145,21 +132,22 @@ class BrushPanelTests {
 	class BrushPanelClickHandlingTests {
 		@ParameterizedTest(name = "Click on the center of {0} brush's circle")
 		@EnumSource(Brush.class)
+		@DisplayName("Clicking a swatch selects its brush")
 		void clickOnEachBrushCircle(Brush brush) {
-			BrushCenter brushCenter = DentalGeometry.getBrushCircleCenter(WIDTH, HEIGHT, brush);
-			click(brushCenter.x(), brushCenter.y());
+			EntityCenter entityCenter = DentalGeometry.getBrushCircleCenter(WIDTH, HEIGHT, brush);
+			click(entityCenter.x(), entityCenter.y());
 			assertEquals(brush, brushSelection.getSelectedBrush());
 		}
 
 		@Test
-		@DisplayName("Click on the same brush twice set it and then unset it")
+		@DisplayName("Clicking a swatch twice clears the selection")
 		void clickOnBrushTwiceUnsetIt() {
 			Brush brush = Brush.values()[3];
-			BrushCenter brushCenter = DentalGeometry.getBrushCircleCenter(WIDTH, HEIGHT, brush);
+			EntityCenter entityCenter = DentalGeometry.getBrushCircleCenter(WIDTH, HEIGHT, brush);
 
-			click(brushCenter.x(), brushCenter.y());
+			click(entityCenter.x(), entityCenter.y());
 			Brush selectedBrush = brushSelection.getSelectedBrush();
-			click(brushCenter.x(), brushCenter.y());
+			click(entityCenter.x(), entityCenter.y());
 
 			assertAll(
 					() -> assertEquals(brush, selectedBrush),
@@ -168,16 +156,16 @@ class BrushPanelTests {
 		}
 
 		@Test
-		@DisplayName("Two clicks on different brushes set first, then second and keep it")
+		@DisplayName("Clicking a second swatch selects its brush")
 		void twoClickOnDifferentBrushes() {
 			Brush brush1 = Brush.values()[2];
-			BrushCenter brushCenter1 = DentalGeometry.getBrushCircleCenter(WIDTH, HEIGHT, brush1);
-			click(brushCenter1.x(), brushCenter1.y());
+			EntityCenter entityCenter1 = DentalGeometry.getBrushCircleCenter(WIDTH, HEIGHT, brush1);
+			click(entityCenter1.x(), entityCenter1.y());
 			Brush firstBrush = brushSelection.getSelectedBrush();
 
 			Brush brush2 = Brush.values()[3];
-			BrushCenter brushCenter2 = DentalGeometry.getBrushCircleCenter(WIDTH, HEIGHT, brush2);
-			click(brushCenter2.x(), brushCenter2.y());
+			EntityCenter entityCenter2 = DentalGeometry.getBrushCircleCenter(WIDTH, HEIGHT, brush2);
+			click(entityCenter2.x(), entityCenter2.y());
 
 			assertAll(
 					() -> assertEquals(brush1, firstBrush),
@@ -186,31 +174,31 @@ class BrushPanelTests {
 		}
 
 		@Test
-		@DisplayName("Click between brush circles sets nothing")
+		@DisplayName("Clicking between swatches leaves the selection empty")
 		void clickBetweenBrushesDoNothing() {
-			BrushCenter brushCenter1 = DentalGeometry.getBrushCircleCenter(WIDTH, HEIGHT, Brush.values()[0]);
-			BrushCenter brushCenter2 = DentalGeometry.getBrushCircleCenter(WIDTH, HEIGHT, Brush.values()[1]);
+			EntityCenter entityCenter1 = DentalGeometry.getBrushCircleCenter(WIDTH, HEIGHT, Brush.values()[0]);
+			EntityCenter entityCenter2 = DentalGeometry.getBrushCircleCenter(WIDTH, HEIGHT, Brush.values()[1]);
 
-			click(brushCenter1.x(), (brushCenter1.y() + brushCenter2.y()) / 2);
+			click(entityCenter1.x(), (entityCenter1.y() + entityCenter2.y()) / 2);
 			assertNull(brushSelection.getSelectedBrush());
 		}
 
 		@Test
-		@DisplayName("Click on the edge of brush circle sets it")
+		@DisplayName("Clicking the swatch edge selects its brush")
 		void clickOnBrushEdgeSetsIt() {
 			Brush brush = Brush.values()[2];
-			BrushCenter brushCenter = DentalGeometry.getBrushCircleCenter(WIDTH, HEIGHT, brush);
+			EntityCenter entityCenter = DentalGeometry.getBrushCircleCenter(WIDTH, HEIGHT, brush);
 
-			click(brushCenter.x(), brushCenter.y() + (BRUSH_DIAMETER) / 2);
+			click(entityCenter.x(), entityCenter.y() + (BRUSH_DIAMETER) / 2);
 			assertEquals(brush, brushSelection.getSelectedBrush());
 		}
 
 		@Test
-		@DisplayName("Click one pixel down from the brush circle edge do nothing")
+		@DisplayName("A click one pixel below the swatch misses")
 		void clickOnOnePixelDownEdgeDoNothing() {
-			BrushCenter brushCenter = DentalGeometry.getBrushCircleCenter(WIDTH, HEIGHT, Brush.L);
+			EntityCenter entityCenter = DentalGeometry.getBrushCircleCenter(WIDTH, HEIGHT, Brush.L);
 
-			click(brushCenter.x(), brushCenter.y() + (BRUSH_DIAMETER) / 2 + 1);
+			click(entityCenter.x(), entityCenter.y() + (BRUSH_DIAMETER) / 2 + 1);
 			assertNull(brushSelection.getSelectedBrush());
 		}
 	}
@@ -220,59 +208,63 @@ class BrushPanelTests {
 	class BrushPanelRenderingTests {
 
 		@Test
-		@DisplayName("Painting panel doesn't throw exception if there is no selected brush")
+		@DisplayName("The palette renders with an empty selection")
 		void paintingPanelDoesntThrowException() {
 			assertDoesNotThrow(() -> getRender(brushPanel));
 		}
 
 		@ParameterizedTest(name = "Brush {0} has correct own color")
 		@EnumSource(Brush.class)
+		@DisplayName("Each swatch uses its brush color")
 		void brushHasCorrectOwnColor(Brush brush) {
-			BrushCenter brushCenter = DentalGeometry.getBrushCircleCenter(WIDTH, HEIGHT, brush);
+			EntityCenter entityCenter = DentalGeometry.getBrushCircleCenter(WIDTH, HEIGHT, brush);
 
 			BufferedImage image = getRender(brushPanel);
 			assertEquals(brush.getColor(), getColorInPoint(
-					brushCenter.x(),
-					brushCenter.y() + (BRUSH_DIAMETER / 2) - (int) Math.ceil(BRUSH_OUTLINE_THICKNESS * 2), image));
+					entityCenter.x(),
+					entityCenter.y() + (BRUSH_DIAMETER / 2) - (int) Math.ceil(BRUSH_OUTLINE_THICKNESS * 2), image));
 		}
 
 		@Test
 		@DisplayName("Background has the theme background color")
 		void backgroundHasReceivedColor() {
-			BrushCenter brushCenter = DentalGeometry.getBrushCircleCenter(WIDTH, HEIGHT, Brush.values()[0]);
+			EntityCenter entityCenter = DentalGeometry.getBrushCircleCenter(WIDTH, HEIGHT, Brush.values()[0]);
 
 			BufferedImage image = getRender(brushPanel);
-			assertEquals(THEME.backgroundColor(), getColorInPoint(brushCenter.x() - BRUSH_DIAMETER, brushCenter.y() - BRUSH_DIAMETER, image));
+			assertEquals(THEME.backgroundColor(), getColorInPoint(entityCenter.x() - BRUSH_DIAMETER, entityCenter.y() - BRUSH_DIAMETER, image));
 		}
 
 		@ParameterizedTest(name = "Brush {0} doesn't have the selection shadow when nothing is selected")
 		@EnumSource(Brush.class)
+		@DisplayName("An empty selection shows no selection shadow")
 		void brushDoesntHaveOutline(Brush brush) {
-			BrushCenter brushCenter = DentalGeometry.getBrushCircleCenter(WIDTH, HEIGHT, brush);
+			EntityCenter entityCenter = DentalGeometry.getBrushCircleCenter(WIDTH, HEIGHT, brush);
 
 			BufferedImage image = getRender(brushPanel);
-			assertNotEquals(THEME.selectionShadowColor(), getColorInPoint(brushCenter.x(), getSelectedOutlineStrokeY(brushCenter.y()), image));
+			assertNotEquals(THEME.selectionShadowColor(), getColorInPoint(entityCenter.x(), getSelectedOutlineStrokeY(entityCenter.y()), image));
 		}
 
 		@ParameterizedTest(name = "Selected brush {0} has the selection shadow")
 		@EnumSource(Brush.class)
+		@DisplayName("The selected swatch has a shadow")
 		void brushHasOutline(Brush brush) {
-			BrushCenter brushCenter = DentalGeometry.getBrushCircleCenter(WIDTH, HEIGHT, brush);
+			EntityCenter entityCenter = DentalGeometry.getBrushCircleCenter(WIDTH, HEIGHT, brush);
 			brushSelection.toggleSelection(brush);
 
 			BufferedImage image = getRender(brushPanel);
-			assertEquals(THEME.selectionShadowColor(), getColorInPoint(brushCenter.x(), getSelectedOutlineStrokeY(brushCenter.y()), image));
+			assertEquals(THEME.selectionShadowColor(), getColorInPoint(entityCenter.x(), getSelectedOutlineStrokeY(entityCenter.y()), image));
 		}
 
 		@ParameterizedTest(name = "Selected brush {0} has the selection shadow but others don't")
 		@EnumSource(Brush.class)
+		@DisplayName("Only the selected swatch has a shadow")
 		void onlySelectedBrushHasOutlineStroke(Brush brush) {
 			brushSelection.toggleSelection(brush);
 
 			BufferedImage image = getRender(brushPanel);
 
 			for (Brush b : Brush.values()) {
-				BrushCenter bCenter = DentalGeometry.getBrushCircleCenter(WIDTH, HEIGHT, b);
+				EntityCenter bCenter = DentalGeometry.getBrushCircleCenter(WIDTH, HEIGHT, b);
 				if (Objects.equals(b, brush)) {
 					assertEquals(THEME.selectionShadowColor(), getColorInPoint(bCenter.x(), getSelectedOutlineStrokeY(bCenter.y()), image));
 				} else {
@@ -287,7 +279,7 @@ class BrushPanelTests {
 	class BrushPanelContrastThemeTests {
 
 		@Test
-		@DisplayName("Contrast theme colors differ from the default ones, so the tests below are meaningful")
+		@DisplayName("Contrast theme colors differ from the defaults")
 		void contrastThemeDiffersFromDefault() {
 			assertAll(
 					() -> assertNotEquals(UITheme.DEFAULT.backgroundColor(), CONTRAST_THEME.backgroundColor()),
@@ -299,24 +291,25 @@ class BrushPanelTests {
 		@DisplayName("Background is painted with the background color of the panel's theme")
 		void backgroundUsesThemeColor() {
 			BrushPanel panel = createPanel(new BrushSelection(), CONTRAST_THEME);
-			BrushCenter brushCenter = DentalGeometry.getBrushCircleCenter(WIDTH, HEIGHT, Brush.values()[0]);
+			EntityCenter entityCenter = DentalGeometry.getBrushCircleCenter(WIDTH, HEIGHT, Brush.values()[0]);
 
 			BufferedImage image = getRender(panel);
 			assertEquals(CONTRAST_THEME.backgroundColor(),
-					getColorInPoint(brushCenter.x() - BRUSH_DIAMETER, brushCenter.y() - BRUSH_DIAMETER, image));
+					getColorInPoint(entityCenter.x() - BRUSH_DIAMETER, entityCenter.y() - BRUSH_DIAMETER, image));
 		}
 
 		@ParameterizedTest(name = "Selection shadow of {0} is painted with the shadow color of the panel's theme")
 		@EnumSource(Brush.class)
+		@DisplayName("The selection shadow uses the theme color")
 		void selectionShadowUsesThemeColor(Brush brush) {
 			BrushSelection selection = new BrushSelection();
 			BrushPanel panel = createPanel(selection, CONTRAST_THEME);
-			BrushCenter brushCenter = DentalGeometry.getBrushCircleCenter(WIDTH, HEIGHT, brush);
+			EntityCenter entityCenter = DentalGeometry.getBrushCircleCenter(WIDTH, HEIGHT, brush);
 			selection.toggleSelection(brush);
 
 			BufferedImage image = getRender(panel);
 			assertEquals(CONTRAST_THEME.selectionShadowColor(),
-					getColorInPoint(brushCenter.x(), getSelectedOutlineStrokeY(brushCenter.y()), image));
+					getColorInPoint(entityCenter.x(), getSelectedOutlineStrokeY(entityCenter.y()), image));
 		}
 	}
 }

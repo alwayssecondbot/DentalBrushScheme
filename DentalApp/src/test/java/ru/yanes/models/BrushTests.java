@@ -12,9 +12,9 @@ import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
- * Unit tests for {@link Brush}.
- * <p>
- * Checks the set of declared brushes, their diameters and colors.
+ * Checks brush size ordering, diameters, colors and lookup by enum name.
+ *
+ * @see Brush
  */
 class BrushTests {
 
@@ -40,6 +40,7 @@ class BrushTests {
 
 	@ParameterizedTest(name = "{0} has a non-null color")
 	@EnumSource(Brush.class)
+	@DisplayName("Every brush has a color")
 	void everyBrushHasAColor(Brush brush) {
 		assertNotNull(brush.getColor());
 	}

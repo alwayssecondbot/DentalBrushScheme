@@ -6,21 +6,9 @@ import java.awt.*;
 import java.util.Objects;
 
 /**
- * The visual theme of the application: colors and font families used by all panels.
- * <p>
- * The theme describes only <b>how</b> the interface looks. Sizes and styles of fonts are not part of the theme:
- * each panel derives its own font from {@link #panelMainFontFamily} or {@link #panelSubFontFamily}
- * with the size and style passed from {@link ru.yanes.DentalScheme}. Positions and sizes of shapes are stored
- * in {@link DentalGeometryConstants} and {@link UIConstants}.
- * <p>
- * The theme is immutable. {@link #DEFAULT} is the current look of the application; other themes
- * (for example, with another group of fonts) are created from it with {@code DEFAULT.toBuilder()},
- * changing only the needed components.
- * <p>
- * Some colors are not stored but derived from the base ones (for example, {@link #unavailableToothColor()}),
- * so they always follow a change of the base color.
- * <p>
- * Lombok's {@code @Builder(toBuilder = true)} annotation generates {@code UITheme.builder()} and {@code toBuilder()}.
+ * Defines panel colors and font families. Each panel chooses its own font sizes and styles.
+ * Use {@link #DEFAULT} directly or customize individual components with {@code DEFAULT.toBuilder()}.
+ * Colors for missing teeth and unavailable spaces are derived from the tooth and background colors.
  *
  * @param backgroundColor background color of all panels;
  * @param panelMainFontFamily font family name of the main elements of the panels;

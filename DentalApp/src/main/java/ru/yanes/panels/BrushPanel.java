@@ -3,7 +3,7 @@ package ru.yanes.panels;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import ru.yanes.config.UITheme;
-import ru.yanes.controllers.BrushCenter;
+import ru.yanes.controllers.EntityCenter;
 import ru.yanes.controllers.DentalGeometry;
 
 import ru.yanes.models.Brush;
@@ -22,12 +22,8 @@ import static ru.yanes.config.DentalGeometryConstants.*;
 
 
 /**
- * A panel for displaying and selecting toothbrush types.
- * Brushes are drawn vertically as colored circles with their diameters indicated.
- * Clicking on a brush selects or deselects it.
- * <p>
- * The selection is stored in a shared {@link BrushSelection}. The panel subscribes to it
- * and repaints itself on every change, so it does not need to know about other panels.
+ * Displays a vertical palette of brush sizes. Pressing a swatch toggles the shared
+ * {@link BrushSelection}. The panel repaints the selection ring when that state changes.
  */
 public class BrushPanel extends JPanel {
 	/**
@@ -46,6 +42,7 @@ public class BrushPanel extends JPanel {
 	 * and {@link ru.yanes.config.UIConstants#BRUSH_PANEL_PREFERRED_HEIGHT}.
 	 *
 	 * @param brushSelection shared state of the selected brush;
+	 * @param theme colors and font families used to render the panel.
 	 */
 	public BrushPanel(BrushSelection brushSelection, UITheme theme) {
 		this.brushSelection = brushSelection;
@@ -111,13 +108,13 @@ public class BrushPanel extends JPanel {
 		g2d.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
 
 		for (Brush brush : Brush.values()) {
-			BrushCenter brushCenter = DentalGeometry.getBrushCircleCenter(this.getWidth(), this.getHeight(), brush);
+			EntityCenter entityCenter = DentalGeometry.getBrushCircleCenter(this.getWidth(), this.getHeight(), brush);
 
 			// Save the original transform state
 			AffineTransform originalTransform = g2d.getTransform();
 
 			// Translate the origin to our calculated x, y coordinates
-			g2d.translate(brushCenter.x(), brushCenter.y());
+			g2d.translate(entityCenter.x(), entityCenter.y());
 
 			if (Objects.equals(brush, brushSelection.getSelectedBrush())) {
 				g2d.setColor(theme.selectionShadowColor());
